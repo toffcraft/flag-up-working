@@ -313,6 +313,12 @@ h3{color:#a9bfd9;font-size:11px;letter-spacing:.19em;border-bottom:1px solid #ff
 
 
 .mode-picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mode-pick{min-height:76px;font-weight:700;letter-spacing:.08em}.mode-pick small{font-weight:500;letter-spacing:0}.mode-pick.on{border-color:#c08bff;background:linear-gradient(110deg,#26163e,#23172d);box-shadow:inset 3px 0 #e36bff,0 0 20px #b65cff22}@media(max-width:760px){.mode-picks{grid-template-columns:1fr}}
+/* Scope readability and layering fix: keep the optic above HUD/crosshair and size its inner glass consistently. */
+#scope{z-index:14!important;isolation:isolate}
+#scope.sniper{--scope-diameter:min(78vw,78vh,680px);--scope-radius:min(39vw,39vh,340px);display:block!important}
+#scope.sniper .scope-ring{width:var(--scope-diameter);height:var(--scope-diameter);border-width:4px;box-shadow:0 0 0 2px #ccecff99,0 0 34px #000,inset 0 0 34px #0009}
+#scope.sniper .scope-readout{top:calc(50% + var(--scope-radius) + 12px)}
+#scope.sniper .scope-line-h,#scope.sniper .scope-line-v{opacity:.95}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="menu"><div class="wrap ff-command">
@@ -479,6 +485,7 @@ function updateWorldLighting(force=false){
  sunLight.position.copy(sunDir).multiplyScalar(140);sunLight.color.copy(new THREE.Color(0xffe0bf).lerp(new THREE.Color(0x9ab6ff),1-day));sunLight.intensity=.035+day*.93;
  hemiLight.color.copy(new THREE.Color(0x9cbce8).lerp(new THREE.Color(0x263858),1-day));hemiLight.groundColor.copy(new THREE.Color(M.gr).lerp(new THREE.Color(0x080d19),1-day));hemiLight.intensity=.17+day*.32;
  ambientLight.intensity=.075+day*.11;moonLight.intensity=.06+(1-day)*.38;moonLight.position.copy(sunDir).multiplyScalar(-130);moonOrb.position.copy(sunDir).multiplyScalar(-205);moonOrb.visible=day<.72;if(skyStars)skyStars.visible=day<.38;
+ const sunPos=sunDir.clone().multiplyScalar(205);sunOrb.position.copy(sunPos);sunHalo.position.copy(sunPos);sunOrb.visible=day>.08;sunHalo.visible=day>.08;sunOrb.material.color.set(day>.55?0xfff0c2:0xffa45c);sunHalo.material.opacity=.08+day*.18;
  cars.forEach(c=>{if(c.headlights)c.headlights.forEach(l=>l.intensity=(1-day)*2.2);if(c.underglow)c.underglow.material.opacity=.18+(1-day)*.24});
 }
 
@@ -608,6 +615,14 @@ function mkGun(id){cam.remove(gun);gun=new THREE.Group();const s=SK[save.skin]||
    if(id==='lmg'){firearm(.12,.14,.22,steel,0,-.08,-.15);firearm(.025,.22,.035,edgeMetal,-.075,-.1,-.17,.12);firearm(.025,.22,.035,edgeMetal,.075,-.1,-.17,.12);firearm(.09,.07,.12,darkRubber,0,-.15,.14)}
    if(id==='arc'){tube(.095,.22,ac,0,.045,-.2);tube(.073,.25,steel,0,.045,-.2);for(let k=0;k<5;k++)tube(.105,.018,edgeMetal,0,.045,-.29+k*.045);firearm(.14,.025,.12,ac,0,.16,-.2)}
    if(id==='crossbow'){firearm(.035,.22,.08,steel,0,.12,-.12);firearm(.62,.035,.055,mt,0,.14,-.12);[-1,1].forEach(side=>{firearm(.035,.19,.06,ac,side*.29,.13,-.12,side*.18);firearm(.025,.1,.05,steel,side*.2,.13,-.12)});tube(.018,.5,edgeMetal,0,.1,-.37)}
+   // Final realism pass: controls, ejection port, magazine ribs, rail clamps and optic glass.
+   firearm(.046,.052,.018,edgeMetal,.061,.015,-.045);firearm(.018,.028,.012,bk,.072,.015,-.045);
+   firearm(.035,.018,.065,ac,-.062,.055,.015);firearm(.025,.014,.052,edgeMetal,-.062,.068,.015);
+   for(let n=0;n<4;n++)firearm(.045,.012,.018,edgeMetal,0,-.105-n*.025,.105);
+   [-.035,.035].forEach(x=>firearm(.012,.018,.018,edgeMetal,x,.078,.045));
+   if(long){for(let z=-.24;z<.12;z+=.06)firearm(.12,.018,.018,edgeMetal,0,.075,z);firearm(.09,.022,.12,bk,0,.092,.16)}
+   if(id==='sniper'){tube(.043,.12,opticGlass,0,.19,-.245);firearm(.14,.018,.035,edgeMetal,0,.19,-.12);firearm(.018,.045,.04,bk,0,.255,-.12)}
+   if(id==='pistol'){firearm(.012,.018,.1,edgeMetal,.052,.095,.02);firearm(.012,.018,.1,edgeMetal,-.052,.095,.02)}
   }
  else if(id=='knife'){b(.018,.055,.34,ac,0,0,-.27);b(.05,.045,.15,bk,0,0,-.045);b(.075,.025,.025,mt,0,0,-.12)}
   else if(id=='katana'){
@@ -728,6 +743,10 @@ function mkCar(x,z,yaw,i){
  // Race-inspired aero details.
  a(B(.34,.035,1.02),armor,-.62,.965,-1.62);a(B(.34,.035,1.02),armor,.62,.965,-1.62);a(B(2.34,.075,.42),trim,0,.34,-2.34);a(B(2.05,.055,.3),teamGlow,0,.39,-2.4);[-1,1].forEach(side=>{a(B(.16,.13,.56),trim,side*.88,.66,-1.82);a(B(.08,.045,.42),lightBar,side*.88,.69,-1.84)});a(B(2.08,.075,.2),paint,0,1.77,2.22);[-.78,.78].forEach(side=>a(B(.08,.34,.12),trim,side,1.58,2.22));
 
+ // Premium exterior finish: mirrors, brake calipers, rear light signature and front aero canards.
+ [-1,1].forEach(side=>{a(B(.16,.075,.22),armor,side*1.08,1.34,-.98);a(B(.11,.07,.16),glass,side*1.17,1.38,-1.02);a(B(.12,.18,.32),trim,side*1.17,.63,-1.72);a(B(.045,.07,.28),chrome,side*1.24,.65,-1.72)});
+ wh.forEach((wheel,wi)=>{const side=wi%2?1:-1,z=wi<2?-1.38:1.38;const cal=a(B(.075,.22,.12),redMarker,side*1.29,.44,z);cal.rotation.z=.12;for(let n=0;n<5;n++){const ang=n*Math.PI*2/5;const bolt=a(new THREE.SphereGeometry(.022,7,6),chrome,side*1.285,.43+Math.cos(ang)*.13,z+Math.sin(ang)*.13)}});
+ a(B(1.62,.045,.045),tailMat,0,.91,2.31);a(B(.38,.11,.48),trim,-.72,.61,-2.05);a(B(.38,.11,.48),trim,.72,.61,-2.05);
  const headLeft=null,headRight=null; // Emissive headlamp meshes replace expensive per-car spotlights.
  const underMat=new THREE.MeshBasicMaterial({color:i%2?0x27b9ff:0xff3a64,transparent:true,opacity:.2,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}),under=a(new THREE.PlaneGeometry(1.9,3.1),underMat,0,.12,0);under.rotation.x=-Math.PI/2;
  g.position.set(x,0,z);g.rotation.y=yaw;world.add(g);
@@ -761,7 +780,7 @@ function applySmoothResolution(){R.setPixelRatio(smoothPixelRatio);R.setSize(inn
 function setGraphicsMode(high){Q=high?1:0;const ratio=Math.min(window.devicePixelRatio||1,high?1.75:smoothPixelRatio);if(high)ensureComposer();R.setPixelRatio(ratio);R.shadowMap.enabled=true;if(comp){try{if(comp.setPixelRatio)comp.setPixelRatio(ratio)}catch(e){}comp.setSize(innerWidth,innerHeight)}R.setSize(innerWidth,innerHeight);$('q').textContent=high?'Graphics: High (bloom + shadows)':'Graphics: Smooth · adaptive resolution'}
 function adaptPerformance(dt){if(Q)return;perfWindow+=dt;perfFrames++;if(perfWindow<2)return;perfFps=perfFrames/perfWindow;perfFrames=0;perfWindow=0;const cap=Math.min(window.devicePixelRatio||1,1.25);if(perfFps<49&&smoothPixelRatio>.74){smoothPixelRatio=Math.max(.74,smoothPixelRatio-.08);applySmoothResolution();perfRecover=0}else if(perfFps>58&&smoothPixelRatio<cap){perfRecover+=2;if(perfRecover>=6){smoothPixelRatio=Math.min(cap,smoothPixelRatio+.04);applySmoothResolution();perfRecover=0}}else perfRecover=0;const readout=$('perfReadout');if(readout)readout.textContent='FPS '+Math.round(perfFps)+' · SMOOTH'}
 $('q').onclick=()=>setGraphicsMode(!Q);setGraphicsMode(false);$('sens').oninput=e=>{SENS=e.target.value/1000};
-let world,boxes,walls,ents,flags,P,score,tleft,state='menu',yaw=0,pitch=0,keys={},firing=false,tracers=[],abilityFX=[],meteors=[],abilityCD={q:0,v:0,x:0},weaponAbilityCD={},abilityCineT=0,abilityCineMax=1.15,dayNightMode='cycle',matchElapsed=0,worldLightTick=0,skyDome=null,skyStars=null,hemiLight=null,ambientLight=null,sunLight=null,moonLight=null,moonOrb=null,mm=$('mini').getContext('2d'),mt,xpGain,mkills,mcaps,M;
+let world,boxes,walls,ents,flags,P,score,tleft,state='menu',yaw=0,pitch=0,keys={},firing=false,tracers=[],abilityFX=[],meteors=[],abilityCD={q:0,v:0,x:0},weaponAbilityCD={},abilityCineT=0,abilityCineMax=1.15,dayNightMode='cycle',matchElapsed=0,worldLightTick=0,skyDome=null,skyStars=null,hemiLight=null,ambientLight=null,sunLight=null,moonLight=null,moonOrb=null,sunOrb=null,sunHalo=null,mm=$('mini').getContext('2d'),mt,xpGain,mkills,mcaps,M;
 const ray=new THREE.Raycaster();
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const boxMaterialCache=new Map();
@@ -788,6 +807,9 @@ function build(){
  sunLight=new THREE.DirectionalLight(0xffe2c2,.88);sunLight.position.set(20,120,30);sunLight.castShadow=true;sunLight.shadow.mapSize.set(2048,2048);sunLight.shadow.bias=-.0004;sunLight.shadow.normalBias=.05;const c=sunLight.shadow.camera;c.left=-145;c.right=145;c.top=145;c.bottom=-145;c.far=400;world.add(sunLight);
  moonLight=new THREE.DirectionalLight(0x8eafff,.08);moonLight.position.set(-20,-100,-30);world.add(moonLight);
  moonOrb=new THREE.Mesh(new THREE.SphereGeometry(3.2,20,16),new THREE.MeshBasicMaterial({color:0xc6dfff,transparent:true,opacity:.88}));world.add(moonOrb);
+ // Visible sun disc and soft atmospheric halo, following the day/night cycle.
+ sunHalo=new THREE.Mesh(new THREE.SphereGeometry(13,24,16),new THREE.MeshBasicMaterial({color:0xffa84a,transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false}));world.add(sunHalo);
+ sunOrb=new THREE.Mesh(new THREE.SphereGeometry(5.2,32,24),new THREE.MeshBasicMaterial({color:0xffe6a1,transparent:true,opacity:1}));world.add(sunOrb);
  updateWorldLighting(true);
  wallTex=mkTex(M.wl,1,true);const gt=mkTex(M.gr,80,true);
  
