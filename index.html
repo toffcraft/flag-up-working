@@ -683,9 +683,10 @@ function mountFlagfallWeaponModel(id,gltf,target){
  model.traverse(o=>{
   if(!o.isMesh)return;
   o.castShadow=true;o.receiveShadow=true;
+  if(o.geometry){o.geometry.userData=o.geometry.userData||{};o.geometry.userData.flagfallSharedAsset=true;}
   if(o.material){
    const mats=Array.isArray(o.material)?o.material:[o.material];
-   mats.forEach(m=>{if(m){m.side=THREE.FrontSide;m.needsUpdate=true}});
+   mats.forEach(m=>{if(m){m.userData=m.userData||{};m.userData.flagfallSharedAsset=true;m.side=THREE.FrontSide;m.needsUpdate=true}});
   }
  });
  target.add(model);
@@ -962,8 +963,11 @@ function mkGun(id){
    cam.remove(gun);
    const oldMaterials=new Set();
    gun.traverse(o=>{
-     if(o.geometry)o.geometry.dispose();
-     if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m&&m!==weaponSteelMaterial)oldMaterials.add(m)})}
+     if(o.geometry&&!o.geometry.userData?.flagfallSharedAsset)o.geometry.dispose();
+     if(o.material){
+      const mats=Array.isArray(o.material)?o.material:[o.material];
+      mats.forEach(m=>{if(m&&m!==weaponSteelMaterial&&!m.userData?.flagfallSharedAsset)oldMaterials.add(m)});
+     }
    });
    oldMaterials.forEach(m=>m.dispose());
  }
