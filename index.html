@@ -700,6 +700,60 @@ function mkGun(id){cam.remove(gun);gun=new THREE.Group();const s=SK[save.skin]||
    const blade=new THREE.MeshStandardMaterial({color:0xe0dcff,metalness:.94,roughness:.14,emissive:0x8a43ff,emissiveIntensity:.7});
    b(.045,.045,1.45,mt,0,0,-.68);b(.42,.055,.11,ac,.12,.02,-1.23,-.36);b(.3,.04,.11,blade,.25,.025,-1.37,-.72);b(.08,.08,.2,bk,0,0,.08);b(.055,.04,.2,ac,0,0,.25);
   }else{b(.012,.05,.85,ac,0,0,-.55);b(.04,.04,.2,bk,0,0,-.04);b(.07,.07,.02,mt,0,0,-.13)}
+
+   // Flagfall signature weapon identity kit: layered silhouette, machined details and per-class hardware.
+   const emiss=(color,power=1.5)=>new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:power,metalness:.45,roughness:.24});
+   const glowA=emiss(s.a,1.9),glowB=emiss(0x5ceaff,1.25),carbon=new THREE.MeshStandardMaterial({color:0x080d14,metalness:.38,roughness:.48});
+   const cyl=(r1,r2,len,mat,x,y,z,axis='z',seg=16)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,seg),mat);if(axis==='z')o.rotation.x=Math.PI/2;else if(axis==='x')o.rotation.z=Math.PI/2;o.position.set(x,y,z);gun.add(o);return o};
+   const plate=(w,h,d,mat,x,y,z,rz=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.rotation.z=rz;gun.add(o);return o};
+   // Recessed side panels, bevel-like armor layers and illuminated fasteners.
+   [-1,1].forEach(side=>{
+     plate(.014,.078,.205,carbon,side*.064,.005,-.015);
+     plate(.012,.045,.145,steel,side*.073,.008,-.02);
+     [-.085,.065].forEach(z=>{const bolt=new THREE.Mesh(new THREE.SphereGeometry(.009,8,6),edgeMetal);bolt.position.set(side*.081,.022,z);gun.add(bolt)});
+     plate(.012,.012,.19,glowA,side*.078,.055,-.015);
+   });
+   // Model-specific silhouettes and functional-looking components.
+   if(id==='rifle'||id==='carbine'||id==='burst'||id==='smg'){
+     plate(.105,.11,.16,carbon,0,-.018,-.31);plate(.07,.13,.12,steel,0,-.02,-.315);
+     for(let n=0;n<5;n++)plate(.078,.012,.018,edgeMetal,0,-.09,-.25-n*.035);
+     cyl(.052,.052,.12,carbon,0,.025,.19);plate(.16,.035,.11,steel,0,.09,.12);
+     if(id==='burst'){plate(.14,.025,.16,glowA,0,.115,-.08);cyl(.025,.025,.2,edgeMetal,0,.17,-.08)}
+     if(id==='smg'){plate(.035,.13,.13,carbon,0,-.17,-.12,.12);plate(.09,.045,.08,glowB,0,.035,-.31)}
+   }
+   if(id==='shotgun'){
+     plate(.14,.075,.24,carbon,0,-.035,-.17);plate(.12,.035,.19,glowA,0,.018,-.19);
+     for(let n=0;n<4;n++)cyl(.023,.023,.025,edgeMetal,0,.02,-.3+n*.055);
+     plate(.13,.045,.17,steel,0,-.09,.12,.08);
+   }
+   if(id==='sniper'){
+     plate(.17,.045,.25,carbon,0,.19,-.12);cyl(.065,.065,.27,steel,0,.205,-.12);cyl(.05,.05,.19,opticGlass,0,.205,-.12);
+     [-1,1].forEach(side=>plate(.035,.07,.18,edgeMetal,side*.095,.19,-.12));
+     plate(.13,.018,.42,carbon,0,-.035,.19);plate(.11,.018,.28,glowA,0,-.025,.2);
+   }
+   if(id==='lmg'){
+     plate(.14,.16,.25,carbon,0,-.075,-.18);plate(.12,.11,.19,steel,0,-.075,-.19);
+     for(let n=0;n<7;n++)plate(.12,.012,.018,edgeMetal,0,-.14,-.27+n*.035);
+     [-1,1].forEach(side=>{cyl(.014,.014,.42,edgeMetal,side*.09,.015,-.25);plate(.025,.13,.18,carbon,side*.09,-.12,-.2)});
+   }
+   if(id==='pistol'||id==='revolver'){
+     plate(.12,.09,.15,carbon,0,.07,-.025);plate(.085,.018,.11,glowA,0,.12,-.03);
+     [-1,1].forEach(side=>plate(.014,.055,.12,edgeMetal,side*.067,-.04,.08,.16));
+   }
+   if(id==='arc'){
+     cyl(.115,.115,.2,glowA,0,.045,-.2);cyl(.09,.09,.24,glowB,0,.045,-.2);
+     for(let n=0;n<6;n++){const ring=cyl(.13,.13,.018,edgeMetal,0,.045,-.31+n*.045);ring.material= n%2?glowA:edgeMetal}
+     plate(.18,.035,.18,carbon,0,.15,-.2);plate(.11,.018,.13,glowB,0,.17,-.2);
+   }
+   if(id==='crossbow'){
+     [-1,1].forEach(side=>{plate(.035,.19,.07,carbon,side*.29,.13,-.12,side*.18);cyl(.018,.018,.28,glowA,side*.24,.15,-.12,'z',10)});
+     plate(.09,.045,.32,carbon,0,.025,-.32);plate(.045,.025,.4,glowB,0,.07,-.34);
+   }
+   // Signature top rail, rear status light and side ejection/charge detail.
+   for(let n=0;n<7;n++)plate(.025,.014,.025,edgeMetal,(n-3)*.031,.085,-.04);
+   plate(.055,.012,.09,glowB,0,.095,.12);
+   plate(.018,.025,.12,carbon,.087,-.025,.02,.12);
+
  gun.position.set(.24,-.22,-.45);cam.add(gun)}
 const BL=new THREE.PointLight(0xff9a40,0,30),FLT=new THREE.PointLight(0xff6a1a,0,14);scene.add(BL);scene.add(FLT);
 const DG=new THREE.PlaneGeometry(.18,.18),DM=new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.75,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}),cars=[];
@@ -811,6 +865,36 @@ function mkCar(x,z,yaw,i){
  a(B(1.62,.045,.045),tailMat,0,.91,2.31);a(B(.38,.11,.48),trim,-.72,.61,-2.05);a(B(.38,.11,.48),trim,.72,.61,-2.05);
  const headLeft=null,headRight=null; // Emissive headlamp meshes replace expensive per-car spotlights.
  const underMat=new THREE.MeshBasicMaterial({color:i%2?0x27b9ff:0xff3a64,transparent:true,opacity:.2,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}),under=a(new THREE.PlaneGeometry(1.9,3.1),underMat,0,.12,0);under.rotation.x=-Math.PI/2;
+
+ // Signature interceptor styling: sculpted aero accents, turbine wheel faces and layered lighting.
+ const accentMat=glow(i%2?0x54cfff:0xff5a78,2.4),darkCarbon=new THREE.MeshStandardMaterial({color:0x080d15,metalness:.58,roughness:.38});
+ // Angular hood armor and twin illuminated power channels.
+ for(let side of [-1,1]){
+   const hoodRail=a(B(.075,.045,1.18),chrome,side*.68,1.18,-1.53);hoodRail.rotation.z=side*.035;
+   a(B(.045,.025,.94),accentMat,side*.68,1.207,-1.55);
+   a(B(.16,.055,.72),darkCarbon,side*.82,1.1,-1.48);
+   // Sculpted front corner canards and side intake louvers.
+   const canard=a(new THREE.BoxGeometry(.42,.07,.24),armor,side*.91,.58,-2.18);canard.rotation.y=side*.16;canard.rotation.z=side*.1;
+   for(let n=0;n<3;n++){const vent=a(B(.025,.12,.36),chrome,side*1.19,.82,-.48+n*.18);vent.rotation.z=.12}
+   a(B(.035,.12,.48),accentMat,side*1.205,.93,-.72);
+ }
+ // Layered front splitter, tow hooks and illuminated grille signature.
+ a(B(1.92,.055,.28),darkCarbon,0,.36,-2.39);
+ a(B(1.45,.035,.045),accentMat,0,.4,-2.535);
+ [-.72,.72].forEach(side=>{const hook=a(new THREE.TorusGeometry(.075,.018,7,14),chrome,side,.47,-2.49);hook.rotation.x=Math.PI/2});
+ // Turbine-inspired wheel faces with bolts and colored brake rings.
+ wh.forEach((wheel,wi)=>{
+   const side=wi%2?1:-1,z=wi<2?-1.38:1.38;
+   const rim=a(new THREE.TorusGeometry(.245,.027,8,24),accentMat,side*1.285,.43,z);rim.rotation.y=Math.PI/2;
+   for(let n=0;n<8;n++){const ang=n*Math.PI/4;const spoke=a(B(.045,.22,.035),chrome,side*1.292,.43,z);spoke.rotation.x=ang;spoke.rotation.z=ang*.22}
+   const hub=a(new THREE.CylinderGeometry(.095,.095,.4,16),accentMat,side*1.29,.43,z);hub.rotation.z=Math.PI/2;
+ });
+ // Rear diffuser fins, dual illuminated exhaust throats and a floating team light strip.
+ a(B(1.78,.09,.28),darkCarbon,0,.34,2.37);
+ for(let n=-3;n<=3;n++){const fin=a(B(.055,.18,.34),chrome,n*.23,.3,2.37);fin.rotation.x=-.12}
+ [-.62,.62].forEach(side=>{const ring=a(new THREE.TorusGeometry(.105,.025,8,18),accentMat,side,.49,2.53);ring.rotation.x=Math.PI/2});
+ a(B(1.35,.035,.045),accentMat,0,1.24,2.29);
+
  g.position.set(x,0,z);g.rotation.y=yaw;world.add(g);
  const keepCarMeshes=new Set([body,beacon,under,...exhaust]);mergeStaticMeshes(g,keepCarMeshes);const c={g,pos:V(x,0,z),yaw,sp:0,drv:null,bx:{a:0,b:0,c:0,d:0},wh,bc:beacon,tl:tailMat,headlights:[],underglow:under,beaconLight:null,radar:radarSpin,exhaust:[]};
  carBox(c);boxes.push(c.bx);body.userData={car:c,hp:680,b:c.bx};walls.push(body);cars.push(c);
