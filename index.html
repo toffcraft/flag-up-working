@@ -319,8 +319,43 @@ h3{color:#a9bfd9;font-size:11px;letter-spacing:.19em;border-bottom:1px solid #ff
 #scope.sniper .scope-ring{width:var(--scope-diameter);height:var(--scope-diameter);border-width:4px;box-shadow:0 0 0 2px #ccecff99,0 0 34px #000,inset 0 0 34px #0009}
 #scope.sniper .scope-readout{top:calc(50% + var(--scope-radius) + 12px)}
 #scope.sniper .scope-line-h,#scope.sniper .scope-line-v{opacity:.95}
+
+/* Responsive touch-first controls */
+#mobileControls{display:none;position:fixed;inset:0;z-index:20;pointer-events:none;touch-action:none;user-select:none}
+#mobileControls.active{display:block}
+#movePad{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:142px;height:142px;border:2px solid #c7e8ff66;border-radius:50%;background:radial-gradient(circle,#17324d99,#07111d66);box-shadow:0 0 24px #36aaff33;pointer-events:auto;touch-action:none}
+#moveNub{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:linear-gradient(145deg,#d8f4ffdd,#4e9ddbcc);border:2px solid #fff9;box-shadow:0 0 18px #56baff99}
+.mobile-actions{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,64px);gap:9px;pointer-events:auto}
+.mobile-actions button{width:64px;height:58px;border:1px solid #9edaff99;border-radius:15px;color:#f4fbff;background:linear-gradient(145deg,#183c5ddd,#071525dd);box-shadow:0 5px 18px #0008,inset 0 0 16px #51baff22;font:700 11px 'Chakra Petch',sans-serif;touch-action:none}
+.mobile-actions button.fire{grid-column:span 2;width:100%;height:66px;background:linear-gradient(145deg,#a63242ee,#471322ee);border-color:#ff9da8}
+.mobile-actions button:active{transform:scale(.94);filter:brightness(1.4)}
+#mobileLookHint{position:absolute;right:18px;top:42%;color:#d8efff99;font:11px 'Chakra Petch',sans-serif;text-shadow:0 2px 5px #000;pointer-events:none}
+.mobile-toggle{display:block;width:100%;margin:8px 0;padding:10px;background:#102238;color:#e8f5ff;border:1px solid #4d8fba;border-radius:5px;font:inherit}
+@media(max-width:760px),(pointer:coarse){
+ #menu{padding:14px 12px calc(22px + env(safe-area-inset-bottom))}
+ .wrap{width:100%}.command-header{gap:12px}.command-header-right{gap:6px}
+ .grid{grid-template-columns:1fr;gap:10px}.box{padding:13px}
+ .command-footer{font-size:9px;gap:8px;flex-wrap:wrap}
+ #top{top:max(8px,env(safe-area-inset-top));font-size:20px}
+ #bl{left:12px;bottom:190px;width:170px}
+ #br{right:10px;bottom:190px;font-size:28px;padding:6px}
+ #earn{right:12px;bottom:265px;font-size:13px}
+ #flagmsg{bottom:160px;font-size:12px}
+ #hint{bottom:150px;width:80%;text-align:center;font-size:11px}
+ #mini{top:58px;left:10px;width:96px;height:132px}
+ #feed{top:58px;right:10px;font-size:11px;max-width:48%}
+ #perfReadout{top:10px;right:10px;font-size:9px}
+}
 </style></head><body>
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><div id="mobileControls" aria-label="Mobile game controls">
+ <div id="movePad"><div id="moveNub"></div></div><div id="mobileLookHint">DRAG RIGHT SIDE TO AIM</div>
+ <div class="mobile-actions">
+  <button class="fire" data-touch="fire">FIRE</button>
+  <button data-touch="jump">JUMP</button><button data-touch="reload">RELOAD</button>
+  <button data-touch="ability">ABILITY Q</button><button data-touch="dash">DASH V</button>
+  <button data-touch="ultimate">ULTIMATE X</button><button data-touch="grenade">GRENADE</button>
+  <button data-touch="vehicle">DRIVE E</button><button data-touch="switch">SWAP GUN</button>
+ </div></div>
 <div id="menu"><div class="wrap ff-command">
 <header class="command-header">
  <div class="brand-lockup"><div class="brand-emblem"><span>F</span><i></i></div><div class="brand-copy"><div class="brand-kicker">FIELD OPERATIONS <b>//</b> CTF DIVISION</div><h1>FLAG<span class="r">FA</span><span class="b">LL</span></h1></div></div>
@@ -350,7 +385,7 @@ h3{color:#a9bfd9;font-size:11px;letter-spacing:.19em;border-bottom:1px solid #ff
  <div class="box mode-box"><h3>Game mode</h3><p class="panel-hint">Choose the match rules.</p><div class="mode-picks"><button class="opt mode-pick on" data-mode="ctf">CAPTURE THE FLAG<small>5v5 teams · capture the enemy flag</small></button><button class="opt mode-pick" data-mode="duel">1v1 DUEL<small>You vs one rival bot · first to 10 eliminations</small></button></div></div><div class="box team-box"><h3>Join a team</h3><p class="panel-hint">Choose your side before deployment.</p><button class="opt team red" id="tr"></button><button class="opt team blue" id="tb"></button><button class="opt refresh-lobby" id="rf">↻ &nbsp; REFRESH LOBBY</button></div>
  <div class="box"><h3>Map</h3><p class="panel-hint">Select the battlefield for this operation.</p><div id="maps"></div></div>
  <div class="box"><h3>Weapon</h3><p class="panel-hint">Every weapon carries its own ultimate ability.</p><div id="wps"></div></div>
- <div class="box"><h3>Settings</h3><p class="panel-hint">Tune performance and the battlefield environment.</p><button class="opt graphics-opt" id="q">Graphics: Smooth (optimized)</button><label class="slider-label">MOUSE SENSITIVITY<input type="range" id="sens" min="1" max="5" step="0.1" value="2.2"></label><div class="time-panel"><label>WORLD TIME</label><div class="time-options"><button class="time-opt on" data-time="cycle">AUTO CYCLE</button><button class="time-opt" data-time="day">DAY</button><button class="time-opt" data-time="night">NIGHT</button></div><small id="timeHint">Auto Cycle moves from day to dusk to night, then dawn.</small></div><p class="settings-tip">Q weapon ultimate · V Phase Dash · X Starfall · Hold Tab for scoreboard.</p></div>
+ <div class="box"><h3>Settings</h3><p class="panel-hint">Tune performance and the battlefield environment.</p><button class="opt graphics-opt" id="q">Graphics: Smooth (optimized)</button><button class="mobile-toggle" id="mobileToggle" type="button">Mobile controls: Auto</button><label class="slider-label">MOUSE SENSITIVITY<input type="range" id="sens" min="1" max="5" step="0.1" value="2.2"></label><div class="time-panel"><label>WORLD TIME</label><div class="time-options"><button class="time-opt on" data-time="cycle">AUTO CYCLE</button><button class="time-opt" data-time="day">DAY</button><button class="time-opt" data-time="night">NIGHT</button></div><small id="timeHint">Auto Cycle moves from day to dusk to night, then dawn.</small></div><p class="settings-tip">Q weapon ultimate · V Phase Dash · X Starfall · Hold Tab for scoreboard.</p></div>
  <div class="box"><h3>Skin shop<span id="cr" style="float:right;color:var(--gold)"></span></h3><p class="panel-hint">Customize your weapon finish.</p><div id="skins"></div></div>
 </div>
 <div class="deploy-dock"><div class="deploy-copy"><small>READY FOR DEPLOYMENT?</small><b>Lock in your selection and enter the arena.</b><span id="note"></span></div><button class="go" id="go"><span>DEPLOY</span><i>↗</i></button></div>
@@ -438,7 +473,7 @@ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.1,300);cam.r
 let gun=new THREE.Group();cam.add(gun);
 let drag=false,comp=null,cdT=0,SENS=.0022,mfT=0,wallTex,Q=1,curC=0xffffff,houseTex,gren=[],fires=[],vfx=[],shake=0,uav=0,decals=[],bto;
 const GRADE={uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec2 v;void main(){vec3 c=texture2D(tDiffuse,v).rgb;c=pow(max(c,vec3(0.)),vec3(1.06));float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.08);float d=distance(v,vec2(.5));c*=1.-smoothstep(.38,.9,d)*.25;gl_FragColor=vec4(c,1.);}'};
-function ensureComposer(){if(comp||!THREE.EffectComposer||!THREE.UnrealBloomPass)return;try{comp=new THREE.EffectComposer(R);comp.addPass(new THREE.RenderPass(scene,cam));comp.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.18,.3,.94));comp.addPass(new THREE.ShaderPass(GRADE))}catch(e){comp=null}}
+function ensureComposer(){if(comp||!THREE.EffectComposer||!THREE.UnrealBloomPass)return;try{comp=new THREE.EffectComposer(R);comp.addPass(new THREE.RenderPass(scene,cam));comp.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.32,.42,.88));comp.addPass(new THREE.ShaderPass(GRADE))}catch(e){comp=null}}
 function mergeStaticMeshes(root,keep=new Set()){
  if(!THREE.BufferGeometryUtils||!THREE.BufferGeometryUtils.mergeBufferGeometries)return;
  // Recurse into animated groups first; each group's merged meshes still move with that group.
@@ -802,9 +837,32 @@ function driveOld(dt){const c=P.drv,th=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.
  if(Math.abs(c.sp)>6){const now=performance.now();for(const e of ents)if(e.alive&&e.team!=P.team&&now>(e.rk||0)&&Math.hypot(e.pos.x-c.pos.x,e.pos.z-c.pos.z)<2.4){e.rk=now+800;hurt(e,Math.min(90,(Math.abs(c.sp)-4)*5),P,false);c.sp*=.85}}}
 let smoothPixelRatio=Math.min(window.devicePixelRatio||1,1.15),perfWindow=0,perfFrames=0,perfFps=60,perfRecover=0;
 function applySmoothResolution(){R.setPixelRatio(smoothPixelRatio);R.setSize(innerWidth,innerHeight)}
-function setGraphicsMode(high){Q=high?1:0;const ratio=Math.min(window.devicePixelRatio||1,high?1.75:smoothPixelRatio);if(high)ensureComposer();R.setPixelRatio(ratio);R.shadowMap.enabled=true;if(comp){try{if(comp.setPixelRatio)comp.setPixelRatio(ratio)}catch(e){}comp.setSize(innerWidth,innerHeight)}R.setSize(innerWidth,innerHeight);$('q').textContent=high?'Graphics: High (bloom + shadows)':'Graphics: Smooth · adaptive resolution'}
+function setGraphicsMode(high){Q=high?1:0;const ratio=Math.min(window.devicePixelRatio||1,high?1.8:smoothPixelRatio);if(high)ensureComposer();R.setPixelRatio(ratio);R.shadowMap.enabled=true;if(comp){try{if(comp.setPixelRatio)comp.setPixelRatio(ratio)}catch(e){}comp.setSize(innerWidth,innerHeight)}R.setSize(innerWidth,innerHeight);$('q').textContent=high?'Graphics: High (bloom + shadows)':'Graphics: Smooth · adaptive resolution'}
 function adaptPerformance(dt){if(Q)return;perfWindow+=dt;perfFrames++;if(perfWindow<2)return;perfFps=perfFrames/perfWindow;perfFrames=0;perfWindow=0;const cap=Math.min(window.devicePixelRatio||1,1.25);if(perfFps<49&&smoothPixelRatio>.74){smoothPixelRatio=Math.max(.74,smoothPixelRatio-.08);applySmoothResolution();perfRecover=0}else if(perfFps>58&&smoothPixelRatio<cap){perfRecover+=2;if(perfRecover>=6){smoothPixelRatio=Math.min(cap,smoothPixelRatio+.04);applySmoothResolution();perfRecover=0}}else perfRecover=0;const readout=$('perfReadout');if(readout)readout.textContent='FPS '+Math.round(perfFps)+' · SMOOTH'}
 $('q').onclick=()=>setGraphicsMode(!Q);setGraphicsMode(false);$('sens').oninput=e=>{SENS=e.target.value/1000};
+let touchMode=window.matchMedia('(pointer:coarse)').matches||('ontouchstart' in window),touchLookId=null,touchLookX=0,touchLookY=0,moveTouchId=null,moveOrigin=null,touchForce=false;
+function refreshTouchUI(){const el=$('mobileControls');if(el)el.classList.toggle('active',touchMode||touchForce);const b=$('mobileToggle');if(b)b.textContent='Mobile controls: '+(touchForce?'On':touchMode?'Auto · detected':'Off');}
+function setTouchKey(code,on){keys[code]=!!on}
+function bindMobileControls(){
+ const pad=$('movePad'),nub=$('moveNub'),root=$('mobileControls');
+ if(!pad||!root)return;
+ const releaseMove=()=>{moveTouchId=null;moveOrigin=null;['KeyW','KeyA','KeyS','KeyD'].forEach(k=>setTouchKey(k,false));nub.style.transform='translate(0,0)'};
+ pad.addEventListener('pointerdown',e=>{e.preventDefault();moveTouchId=e.pointerId;moveOrigin={x:e.clientX,y:e.clientY};pad.setPointerCapture(e.pointerId)});
+ pad.addEventListener('pointermove',e=>{if(e.pointerId!==moveTouchId||!moveOrigin)return;const dx=e.clientX-moveOrigin.x,dy=e.clientY-moveOrigin.y,len=Math.hypot(dx,dy),scale=Math.min(1,54/(len||1)),x=dx*scale,y=dy*scale;nub.style.transform='translate('+x+'px,'+y+'px)';setTouchKey('KeyA',x<-13);setTouchKey('KeyD',x>13);setTouchKey('KeyW',y<-13);setTouchKey('KeyS',y>13)});
+ pad.addEventListener('pointerup',releaseMove);pad.addEventListener('pointercancel',releaseMove);
+ root.querySelectorAll('[data-touch]').forEach(b=>{
+  const action=b.dataset.touch;
+  const down=e=>{e.preventDefault();if(action==='fire')firing=true;else if(action==='jump')setTouchKey('Space',true)};
+  const up=e=>{e.preventDefault();if(action==='fire')firing=false;if(action==='jump')setTouchKey('Space',false)};
+  b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('contextmenu',e=>e.preventDefault());
+  b.addEventListener('click',e=>{e.preventDefault();if(action==='reload')reload();if(action==='ability')useWeaponAbility();if(action==='dash')phaseDash();if(action==='ultimate')starfall();if(action==='grenade')throwP('frag');if(action==='vehicle')useCar();if(action==='switch'&&P)selectWeapon(Object.keys(W).indexOf(P.w)+1,1)});
+ });
+ addEventListener('pointerdown',e=>{if(!touchMode&&!touchForce||e.target.closest('#mobileControls')||e.target.closest('#menu'))return;if(e.clientX>innerWidth*.42){touchLookId=e.pointerId;touchLookX=e.clientX;touchLookY=e.clientY}});
+ addEventListener('pointermove',e=>{if(e.pointerId!==touchLookId||state!=='play')return;const dx=e.clientX-touchLookX,dy=e.clientY-touchLookY;touchLookX=e.clientX;touchLookY=e.clientY;yaw-=dx*SENS*cam.fov/75*1.8;pitch=Math.max(-1.5,Math.min(1.5,pitch-dy*SENS*cam.fov/75*1.8))});
+ const endLook=e=>{if(e.pointerId===touchLookId)touchLookId=null};addEventListener('pointerup',endLook);addEventListener('pointercancel',endLook);
+ $('mobileToggle').onclick=()=>{touchForce=!touchForce;touchMode=touchForce;refreshTouchUI()};
+ refreshTouchUI();
+}
 let world,boxes,walls,ents,flags,P,score,tleft,state='menu',yaw=0,pitch=0,keys={},firing=false,tracers=[],abilityFX=[],meteors=[],abilityCD={q:0,v:0,x:0},weaponAbilityCD={},abilityCineT=0,abilityCineMax=1.15,dayNightMode='cycle',matchElapsed=0,worldLightTick=0,skyDome=null,skyStars=null,hemiLight=null,ambientLight=null,sunLight=null,moonLight=null,moonOrb=null,sunOrb=null,sunHalo=null,mm=$('mini').getContext('2d'),mt,xpGain,mkills,mcaps,M;
 const ray=new THREE.Raycaster();
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -880,7 +938,7 @@ function start(){
   if(!isP)e.mesh=botMesh3(tm,i);addTag(e,tm==sel.team);spawn(e);ents.push(e);if(isP)P=e}
  P.ammo={};for(const k in W)P.ammo[k]=W[k].m;P.w=sel.wp;P.rl=0;P.gr=2;P.fr=2;P.sl=0;P.ads=0;P.drv=null;P.dashInvuln=0;abilityCD={q:0,v:0,x:0};mkGun(P.w);
  $('menu').style.display='none';['top','bl','br','feed','flagmsg','mini','cross','vig','abilityHUD','earn','hint'].forEach(i=>$(i).style.display=i=='top'||i=='abilityHUD'?'flex':'block');
- state='play';cdT=3;$('end').style.display='none';try{cv.requestPointerLock()}catch(e){}feed(sel.mode==='duel'?'Match started. Eliminate your rival!':'Match started. Capture the enemy flag!');$('hint').style.opacity=1;$('hint').textContent='WASD move · Shift sprint · Q unique weapon ability · V phase dash · X starfall · G/F grenades · E drive';setTimeout(()=>$('hint').style.opacity=0,10000);
+ state='play';cdT=3;$('end').style.display='none';if(!touchMode&&!touchForce)try{cv.requestPointerLock()}catch(e){}feed(sel.mode==='duel'?'Match started. Eliminate your rival!':'Match started. Capture the enemy flag!');$('hint').style.opacity=1;$('hint').textContent='WASD move · Shift sprint · Q unique weapon ability · V phase dash · X starfall · G/F grenades · E drive';setTimeout(()=>$('hint').style.opacity=0,10000);
 }
 function spawn(e){e.hp=100;e.alive=true;e.hasFlag=false;const z=sel.mode==='duel'?(e.team=='red'?18:-18):(e.team=='red'?108:-108);e.pos.set(rr(-9,9),0,z+(e.team=='red'?-5:5)+rr(-2,2));if(e.isP){yaw=e.team=='red'?0:Math.PI;pitch=0;e.vy=0;e.ammo=e.ammo||{};e.eh=1.7;if(e.isP&&e.gr!==undefined){e.gr=Math.max(e.gr,2);e.fr=Math.max(e.fr,1);e.drv=null}for(const k in W)e.ammo[k]=W[k].m}if(e.mesh){e.mesh.visible=true;e.mesh.rotation.x=0;e.fall=undefined;e.mesh.position.copy(e.pos)}$('dead').style.display='none'}
 function feed(t){const d=$('feed');d.innerHTML=(t+'<br>'+d.innerHTML).split('<br>').slice(0,5).join('<br>')}
@@ -1053,5 +1111,5 @@ addEventListener('keyup',e=>{keys[e.code]=false;if(e.code=='Tab')showSC(false)})
  {const ob=bx.find(b=>b.dataset.tab=='options');ob.insertAdjacentHTML('beforeend',"<label style='font-size:13px;color:var(--mut);display:block;margin-top:10px'>Brightness<input type='range' id='bri' min='0.45' max='1.05' step='0.025' value='0.72'></label>");$('bri').oninput=e=>{R.toneMappingExposure=+e.target.value}}
  $('bl').insertAdjacentHTML('afterbegin',"<div id='hpn'></div>");document.body.insertAdjacentHTML('beforeend',"<div id='fstat' class='hud'></div>");
  nav.querySelectorAll('.tab').forEach(t=>t.onclick=()=>showTab(t.dataset.t));showTab('play')})();
-rollLobby();menu();preview();requestAnimationFrame(loop);
+rollLobby();menu();preview();bindMobileControls();requestAnimationFrame(loop);
 </script></body></html>
