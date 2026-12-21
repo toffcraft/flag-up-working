@@ -411,6 +411,7 @@ h3{color:#a9bfd9;font-size:11px;letter-spacing:.19em;border-bottom:1px solid #ff
 <div id="ultimateFlash"><div class="ability-visual" id="abilityVisual" aria-hidden="true"><i class="av-ring av-ring-a"></i><i class="av-ring av-ring-b"></i><i class="av-strike"></i><i class="av-rays"></i></div><div class="cosmic-stage" aria-hidden="true"><div class="cosmic-universe"></div><div class="cosmic-shutter cosmic-shutter-left"></div><div class="cosmic-shutter cosmic-shutter-right"></div><div class="cosmic-tear"></div><div class="cosmic-flare"></div></div><div class="uf-letterbox uf-letterbox-top"></div><div class="uf-letterbox uf-letterbox-bottom"></div><div class="uf-kicker">SIGNATURE ABILITY · ACTIVATED</div><div class="uf-title" id="ultimateTitle">GALAXY SEVER</div><div class="uf-subtitle" id="ultimateSubtitle">REALITY IS ABOUT TO BREAK</div><div class="uf-scan"></div></div>
 <div class="ov" id="sc" style="background:#0006;pointer-events:none"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
@@ -473,6 +474,32 @@ setInterval(()=>{if($('menu').style.display=='none')return;const t=Math.random()
 const cv=$('c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.9;R.outputEncoding=THREE.sRGBEncoding;R.sortObjects=true;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.1,460);cam.rotation.order='YXZ';scene.add(cam);
 let gun=new THREE.Group();cam.add(gun);
+let weaponArsenal=null,weaponArsenalLoading=false,weaponArsenalWaiters=[];
+function loadWeaponAsset(id,target){
+ const install=(gltf)=>{
+  if(!target||target!==gun||target.parent!==cam)return;
+  const modelScene=(gltf.scenes||[]).find(sc=>sc.name===id);
+  if(!modelScene||!modelScene.children.length){console.warn('Missing GLB weapon scene:',id);return}
+  const model=modelScene.children[0].clone(true);
+  model.position.set(0,0,0);model.rotation.set(0,0,0);model.scale.set(1,1,1);
+  while(target.children.length){const old=target.children[0];target.remove(old);old.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+  target.add(model);target.userData.glbModel=id;
+ };
+ if(weaponArsenal){install(weaponArsenal);return}
+ if(!THREE.GLTFLoader)return;
+ weaponArsenalWaiters.push(install);
+ if(weaponArsenalLoading)return;
+ weaponArsenalLoading=true;
+ const loader=new THREE.GLTFLoader();
+ loader.load('models/weapons/weapon-arsenal.glb',gltf=>{
+  weaponArsenal=gltf;weaponArsenalLoading=false;
+  const pending=weaponArsenalWaiters.slice();weaponArsenalWaiters.length=0;
+  pending.forEach(fn=>fn(gltf));
+ },undefined,error=>{
+  weaponArsenalLoading=false;weaponArsenalWaiters.length=0;
+  console.warn('Flagfall weapon arsenal could not be loaded; using built-in weapon models.',error);
+ });
+}
 let drag=false,comp=null,cdT=0,SENS=.0022,mfT=0,wallTex,Q=1,curC=0xffffff,houseTex,gren=[],fires=[],vfx=[],shake=0,uav=0,decals=[],bto;
 const GRADE={uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec2 v;void main(){vec3 c=texture2D(tDiffuse,v).rgb;c=pow(max(c,vec3(0.)),vec3(1.06));float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.08);float d=distance(v,vec2(.5));c*=1.-smoothstep(.38,.9,d)*.25;gl_FragColor=vec4(c,1.);}'};
 function ensureComposer(){if(comp||!THREE.EffectComposer||!THREE.UnrealBloomPass)return;try{comp=new THREE.EffectComposer(R);comp.addPass(new THREE.RenderPass(scene,cam));comp.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.32,.42,.88));comp.addPass(new THREE.ShaderPass(GRADE))}catch(e){comp=null}}
@@ -794,7 +821,7 @@ function mkGun(id){cam.remove(gun);gun=new THREE.Group();const s=SK[save.skin]||
    plate(.055,.012,.09,glowB,0,.095,.12);
    plate(.018,.025,.12,carbon,.087,-.025,.02,.12);
 
- gun.position.set(.24,-.22,-.45);cam.add(gun)}
+ gun.position.set(.24,-.22,-.45);cam.add(gun);loadWeaponAsset(id,gun)}
 const BL=new THREE.PointLight(0xff9a40,0,30),FLT=new THREE.PointLight(0xff6a1a,0,14);scene.add(BL);scene.add(FLT);
 const DG=new THREE.PlaneGeometry(.18,.18),DM=new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.75,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}),cars=[];
 function impact(o,d,t,dm){ray.set(o,d);ray.far=t+.5;const h=ray.intersectObjects(walls,false)[0];if(!h)return;if(h.face){const n=h.face.normal.clone().transformDirection(h.object.matrixWorld),dc=new THREE.Mesh(DG,DM);dc.position.copy(h.point).addScaledVector(n,.02);dc.lookAt(h.point.clone().add(n));scene.add(dc);decals.push(dc);if(decals.length>160){const old=decals.shift();scene.remove(old);if(old.geometry!==DG)old.geometry.dispose()}}dmgProp(h.object,dm)}
