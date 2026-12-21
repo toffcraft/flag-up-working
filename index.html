@@ -610,6 +610,7 @@ function loadWeaponAsset(id,target){
  if(!target)return;
  target.userData.modelSource='flagfall-detailed-procedural-v4';
  addWeaponHands(target,id);
+ mergeStaticMeshes(target);
 }
 let abilityWorldFx=null,abilityAtmosphere=null;
 let drag=false,comp=null,cdT=0,SENS=.0022,mfT=0,wallTex,Q=1,curC=0xffffff,houseTex,gren=[],fires=[],vfx=[],shake=0,uav=0,decals=[],bto;
@@ -845,7 +846,15 @@ function showSC(on){const s=$('sc');if(!on){s.style.display='none';return}const 
 const GM={pistol:[.28,.1,0,.12,0],rifle:[.42,.38,1,.2,0],smg:[.34,.2,1,.26,0],shotgun:[.4,.55,1,0,0],sniper:[.5,.6,1,.08,1],lmg:[.5,.45,1,.3,0],carbine:[.39,.32,1,.17,0],burst:[.44,.34,1,.2,0],revolver:[.3,.14,0,.08,0],arc:[.46,.38,1,.19,0],crossbow:[.48,.32,1,.12,0]};
  const weaponSteelMaterial=new THREE.MeshPhysicalMaterial({color:0x343a43,metalness:.94,roughness:.2,clearcoat:.42,clearcoatRoughness:.22});
 function mkGun(id){
- if(gun){cam.remove(gun);gun.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+ if(gun){
+   cam.remove(gun);
+   const oldMaterials=new Set();
+   gun.traverse(o=>{
+     if(o.geometry)o.geometry.dispose();
+     if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m&&m!==weaponSteelMaterial)oldMaterials.add(m)})}
+   });
+   oldMaterials.forEach(m=>m.dispose());
+ }
  gun=new THREE.Group();
  const s=SK[save.skin]||SK.default;
  const mt=new THREE.MeshPhysicalMaterial({color:s.c,metalness:.84,roughness:.27,clearcoat:.42,clearcoatRoughness:.28});
