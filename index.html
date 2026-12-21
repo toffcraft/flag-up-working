@@ -886,7 +886,7 @@ function mkCar(x,z,yaw,i){
  wh.forEach((wheel,wi)=>{
    const side=wi%2?1:-1,z=wi<2?-1.38:1.38;
    const rim=a(new THREE.TorusGeometry(.245,.027,8,24),accentMat,side*1.285,.43,z);rim.rotation.y=Math.PI/2;
-   for(let n=0;n<8;n++){const ang=n*Math.PI/4;const spoke=a(B(.045,.22,.035),chrome,side*1.292,.43,z);spoke.rotation.x=ang;spoke.rotation.z=ang*.22}
+   for(let n=0;n<8;n++){const ang=n*Math.PI/4;const spoke=a(B(.045,.22,.035),chrome,side*1.292,.43+Math.cos(ang)*.105,z+Math.sin(ang)*.105);spoke.rotation.x=ang}
    const hub=a(new THREE.CylinderGeometry(.095,.095,.4,16),accentMat,side*1.29,.43,z);hub.rotation.z=Math.PI/2;
  });
  // Rear diffuser fins, dual illuminated exhaust throats and a floating team light strip.
