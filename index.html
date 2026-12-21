@@ -605,34 +605,11 @@ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.1,460);cam.r
 var gun=new THREE.Group();cam.add(gun);
 let weaponArsenal=null,weaponArsenalLoading=false,weaponArsenalWaiters=[];
 function loadWeaponAsset(id,target){
- const install=(gltf)=>{
-  if(!target||target!==gun||target.parent!==cam)return;
-  const modelScene=(gltf.scenes||[]).find(sc=>sc.name===id);
-  if(!modelScene||!modelScene.children.length){console.warn('Missing GLB weapon scene:',id);addWeaponHands(target,id);return}
-  const model=modelScene.children[0].clone(true);
-  model.position.set(0,0,0);model.rotation.set(0,0,0);
-  const melee=['knife','katana','longsword','dualblades','scythe'].includes(id);
-  const modelScale=melee?(id==='knife'?1.45:id==='scythe'?.78:.86):(id==='sniper'?1.5:id==='crossbow'?1.35:id==='shotgun'?1.62:1.72);
-  model.scale.setScalar(modelScale);
-  while(target.children.length){const old=target.children[0];target.remove(old);old.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
-  target.userData.handRig=null;target.add(model);target.userData.weaponModel=model;
-  addWeaponHands(target,id);target.userData.glbModel=id;
- };
- if(weaponArsenal){install(weaponArsenal);return}
- if(!THREE.GLTFLoader){addWeaponHands(target,id);return}
- weaponArsenalWaiters.push(install);
- if(weaponArsenalLoading)return;
- weaponArsenalLoading=true;
- const loader=new THREE.GLTFLoader();
- loader.load('models/weapons/weapon-arsenal.glb?v=3.2.1',gltf=>{
-  weaponArsenal=gltf;weaponArsenalLoading=false;
-  const pending=weaponArsenalWaiters.slice();weaponArsenalWaiters.length=0;
-  pending.forEach(fn=>fn(gltf));
- },undefined,error=>{
-  weaponArsenalLoading=false;weaponArsenalWaiters.length=0;
-  console.warn('Flagfall weapon arsenal could not be loaded; using built-in weapon models.',error);
-  addWeaponHands(target,id);
- });
+ // Keep the detailed in-code weapon build active. The older external GLB pack
+ // was replacing it with much simpler silhouettes, which made the weapons look flat.
+ if(!target)return;
+ target.userData.modelSource='flagfall-detailed-procedural-v4';
+ addWeaponHands(target,id);
 }
 let abilityWorldFx=null,abilityAtmosphere=null;
 let drag=false,comp=null,cdT=0,SENS=.0022,mfT=0,wallTex,Q=1,curC=0xffffff,houseTex,gren=[],fires=[],vfx=[],shake=0,uav=0,decals=[],bto;
@@ -866,9 +843,37 @@ function botMesh2(team){const col=team=='red'?0xff4757:0x2e86ff,g=new THREE.Grou
  g.userData.legs=legs;mergeStaticMeshes(g);world.add(g);return g}
 function showSC(on){const s=$('sc');if(!on){s.style.display='none';return}const col=t=>ents.filter(e=>e.team==t).sort((a,b)=>b.k-a.k).map(e=>`<div class="sr ${e.isP?'me':''}"><span>${e.name}</span><b>${e.k}</b></div>`).join('');s.innerHTML=`<div class="sb2"><div class="c r"><h3>Red ${score.red}</h3>${col('red')}</div><div class="c b"><h3>Blue ${score.blue}</h3>${col('blue')}</div></div>`;s.style.display='flex'}
 const GM={pistol:[.28,.1,0,.12,0],rifle:[.42,.38,1,.2,0],smg:[.34,.2,1,.26,0],shotgun:[.4,.55,1,0,0],sniper:[.5,.6,1,.08,1],lmg:[.5,.45,1,.3,0],carbine:[.39,.32,1,.17,0],burst:[.44,.34,1,.2,0],revolver:[.3,.14,0,.08,0],arc:[.46,.38,1,.19,0],crossbow:[.48,.32,1,.12,0]};
- const weaponSteelMaterial=new THREE.MeshStandardMaterial({color:0x343a43,metalness:.88,roughness:.24});
-function mkGun(id){cam.remove(gun);gun=new THREE.Group();const s=SK[save.skin]||SK.default,mt=new THREE.MeshStandardMaterial({color:s.c,metalness:.7,roughness:.35}),ac=new THREE.MeshStandardMaterial({color:s.a,metalness:.8,roughness:.3,emissive:s.e?s.a:0,emissiveIntensity:s.e?1.3:0}),bk=new THREE.MeshStandardMaterial({color:0x14161b,metalness:.6,roughness:.5}),darkRubber=new THREE.MeshStandardMaterial({color:0x101216,metalness:.12,roughness:.82}),edgeMetal=new THREE.MeshStandardMaterial({color:0x69727e,metalness:.92,roughness:.2}),opticGlass=new THREE.MeshStandardMaterial({color:0x172c3c,metalness:.35,roughness:.12,emissive:0x1d88c8,emissiveIntensity:.22});
- const b=(w,h,d,m,x,y,z,rx)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;gun.add(o)},c=(r,l,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,10),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);gun.add(o)};const g=GM[id]||null;let L=.38,B=.2,S=1,mg=0,Sc=0;
+ const weaponSteelMaterial=new THREE.MeshPhysicalMaterial({color:0x343a43,metalness:.94,roughness:.2,clearcoat:.42,clearcoatRoughness:.22});
+function mkGun(id){
+ if(gun){cam.remove(gun);gun.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+ gun=new THREE.Group();
+ const s=SK[save.skin]||SK.default;
+ const mt=new THREE.MeshPhysicalMaterial({color:s.c,metalness:.84,roughness:.27,clearcoat:.42,clearcoatRoughness:.28});
+ const ac=new THREE.MeshPhysicalMaterial({color:s.a,metalness:.82,roughness:.22,emissive:s.e?s.a:0,emissiveIntensity:s.e?1.65:0,clearcoat:.65});
+ const bk=new THREE.MeshPhysicalMaterial({color:0x111820,metalness:.68,roughness:.38,clearcoat:.22,clearcoatRoughness:.32});
+ const darkRubber=new THREE.MeshPhysicalMaterial({color:0x0a0e13,metalness:.08,roughness:.88});
+ const edgeMetal=new THREE.MeshPhysicalMaterial({color:0x8493a4,metalness:.96,roughness:.19,clearcoat:.5});
+ const opticGlass=new THREE.MeshPhysicalMaterial({color:0x17384b,metalness:.28,roughness:.1,emissive:0x168dce,emissiveIntensity:.34,clearcoat:1,clearcoatRoughness:.06});
+ const weaponCarbon=new THREE.MeshPhysicalMaterial({color:0x080d13,metalness:.42,roughness:.48,clearcoat:.36,clearcoatRoughness:.34});
+ const weaponGlow=new THREE.MeshStandardMaterial({color:s.a,emissive:s.a,emissiveIntensity:2.2,metalness:.4,roughness:.22});
+ const roundBox=(w,h,d)=>{
+   const bevel=Math.min(.012,Math.min(w,h,d)*.16);
+   const sw=Math.max(.001,w-2*bevel),sh=Math.max(.001,h-2*bevel),r=Math.max(.0005,Math.min(bevel*.82,sw*.23,sh*.23));
+   const shape=new THREE.Shape();
+   shape.moveTo(-sw/2+r,-sh/2);shape.lineTo(sw/2-r,-sh/2);shape.quadraticCurveTo(sw/2,-sh/2,sw/2,-sh/2+r);
+   shape.lineTo(sw/2,sh/2-r);shape.quadraticCurveTo(sw/2,sh/2,sw/2-r,sh/2);
+   shape.lineTo(-sw/2+r,sh/2);shape.quadraticCurveTo(-sw/2,sh/2,-sw/2,sh/2-r);
+   shape.lineTo(-sw/2,-sh/2+r);shape.quadraticCurveTo(-sw/2,-sh/2,-sw/2+r,-sh/2);
+   const depth=Math.max(.001,d-2*bevel);
+   const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:3});
+   geo.translate(0,0,-depth/2);geo.computeVertexNormals();return geo;
+ };
+ const b=(w,h,d,m,x,y,z,rx=0)=>{
+   const o=new THREE.Mesh(roundBox(w,h,d),m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;o.castShadow=true;o.receiveShadow=true;gun.add(o);return o;
+ };
+ const c=(r,l,m,x,y,z)=>{
+   const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,24,1,false),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;gun.add(o);return o;
+ };const g=GM[id]||null;let L=.38,B=.2,S=1,mg=0,Sc=0;
  if(g){[L,B,S,mg,Sc]=g;b(.065,.1,L,mt,0,0,0);b(.067,.02,L*.6,ac,0,.04,-.02);c(.014,B,bk,0,.015,-L/2-B/2);if(L>.35)b(.075,.07,L*.5,bk,0,-.01,-L*.45);if(S)b(.05,.11,.22,bk,0,-.02,L/2+.1);b(.05,.13,.06,bk,0,-.1,L/2-.06,.25);if(mg)b(.04,mg,.07,ac,0,-.07-mg/2,-.02,.1);b(.02,.035,.02,ac,0,.07,-L/2-B+.02);b(.02,.03,.02,ac,0,.065,L/2-.03);if(Sc){c(.032,.28,bk,0,.1,-.02);c(.036,.03,ac,0,.1,-.17)}else if(id=='rifle'||id=='lmg'){c(.028,.14,bk,0,.095,-.06);c(.03,.02,ac,0,.095,-.14)}else if(id!='shotgun'){b(.04,.045,.05,bk,0,.085,-.04);b(.022,.022,.008,new THREE.MeshBasicMaterial({color:0xff3030}),0,.09,-.066)}if(id=='shotgun')b(.075,.05,.2,mt,0,-.05,-L/2-.18);if(id=='lmg')b(.05,.12,.06,ac,0,-.1,-L/2-.1);
    if(id=='revolver'){c(.065,.14,bk,0,-.005,-.06);c(.035,.16,ac,0,-.005,-.06);b(.045,.12,.1,mt,0,-.11,.04)}
    if(id=='crossbow'){b(.56,.045,.06,mt,0,.12,-.12);b(.035,.19,.06,ac,0,.12,-.12);b(.04,.045,.42,bk,0,.02,-.32);b(.025,.025,.58,ac,0,.02,-.48)}
@@ -985,6 +990,150 @@ function mkGun(id){cam.remove(gun);gun=new THREE.Group();const s=SK[save.skin]||
    for(let n=0;n<7;n++)plate(.025,.014,.025,edgeMetal,(n-3)*.031,.085,-.04);
    plate(.055,.012,.09,glowB,0,.095,.12);
    plate(.018,.025,.12,carbon,.087,-.025,.02,.12);
+
+
+   // AAA detail layer: machined bevels, fasteners, vents, rails and weapon-specific parts.
+   const screw=(x,y,z,side=1)=>{
+     const o=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.006,10),edgeMetal);
+     o.rotation.z=Math.PI/2;o.position.set(x,y,z);gun.add(o);
+     const slot=b(.007,.0018,.004,bk,x+side*.004,y,z);slot.rotation.x=Math.PI/2;
+   };
+   const rod=(a,bp,r,mat)=>{
+     const d=bp.clone().sub(a),o=new THREE.Mesh(new THREE.CylinderGeometry(r*.82,r,d.length(),12),mat);
+     o.position.copy(a).add(bp).multiplyScalar(.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());gun.add(o);return o;
+   };
+   const ringZ=(radius,tube,mat,x,y,z)=>{
+     const o=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,8,24),mat);
+     o.rotation.x=Math.PI/2;o.position.set(x,y,z);gun.add(o);return o;
+   };
+   const shapedBlade=(length,width,mat,x=0,y=.025,z=0)=>{
+     const sh=new THREE.Shape();
+     sh.moveTo(-width*.48,0);sh.lineTo(width*.48,0);
+     sh.lineTo(width*.36,-length*.68);sh.quadraticCurveTo(width*.25,-length*.88,0,-length);
+     sh.quadraticCurveTo(-width*.25,-length*.88,-width*.36,-length*.68);sh.closePath();
+     const geo=new THREE.ExtrudeGeometry(sh,{depth:.022,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.008,bevelThickness:.006,curveSegments:8});
+     geo.translate(0,0,-.011);geo.computeVertexNormals();
+     const mesh=new THREE.Mesh(geo,mat);mesh.rotation.x=Math.PI/2;mesh.position.set(x,y,z);mesh.castShadow=true;gun.add(mesh);return mesh;
+   };
+   // Layered receiver plates and tiny captive fasteners catch highlights while moving.
+   [-1,1].forEach(side=>{
+     for(let n=0;n<4;n++)screw(side*.076,.018,-.105+n*.062,side);
+     b(.006,.038,.11,weaponCarbon,side*.079,-.018,.015,.08);
+     b(.005,.012,.13,edgeMetal,side*.082,.04,-.02);
+   });
+   // Deep handguard vents and a continuous top rail with visible cross slots.
+   for(let n=0;n<7;n++){
+     b(.006,.017,.025,bk,-.061,.018,-.27+n*.038,.04);
+     b(.006,.017,.025,bk,.061,.018,-.27+n*.038,-.04);
+     b(.105,.008,.009,edgeMetal,0,.083,-.2+n*.038);
+   }
+   b(.13,.014,.2,weaponCarbon,0,.076,-.12);
+   b(.09,.009,.16,edgeMetal,0,.085,-.12);
+   // Rear charging handle, selector, sling loops and a small status display.
+   b(.042,.025,.055,edgeMetal,.066,.014,.075);
+   b(.018,.034,.035,bk,.082,.02,.075,.2);
+   b(.033,.018,.045,weaponGlow,0,.098,.115);
+   [-1,1].forEach(side=>{
+     ringZ(.018,.004,edgeMetal,side*.08,-.018,.16);
+     b(.012,.035,.028,bk,side*.078,-.025,.14,.22);
+   });
+   if(id==='pistol'){
+     // Chunky slide, front/rear sights, deep serrations, rail and stippled grip panels.
+     b(.11,.105,.245,mt,0,.075,-.025);
+     b(.114,.018,.19,edgeMetal,0,.133,-.035);
+     for(let n=0;n<7;n++)[-1,1].forEach(side=>b(.004,.048,.009,bk,side*.058,.083,.055+n*.012));
+     b(.018,.035,.04,bk,0,.15,.075);b(.045,.009,.04,edgeMetal,0,.168,.075);
+     b(.045,.022,.055,opticGlass,0,.15,-.035);
+     b(.025,.018,.045,edgeMetal,0,-.015,-.16);
+     for(let n=0;n<6;n++)b(.071,.007,.009,edgeMetal,0,-.15,.06+n*.018,.1);
+   }else if(id==='rifle'||id==='carbine'||id==='burst'||id==='smg'){
+     // Adjustable skeleton stock, proper magazine ribs, compact optic and vertical grip.
+     b(id==='smg'?.105:.13,.095,.23,weaponCarbon,0,-.018,.235);
+     b(.1,.036,.13,darkRubber,0,-.02,.33,.08);
+     b(.018,.11,.035,edgeMetal,0,-.005,.19);
+     b(.085,.025,.09,edgeMetal,0,.105,-.11);
+     b(.07,.052,.1,opticGlass,0,.14,-.11);
+     b(.11,.018,.08,bk,0,.116,-.11);
+     for(let n=0;n<7;n++)b(.045,.012,.018,edgeMetal,0,-.13,.03+n*.022);
+     b(.025,.13,.08,weaponCarbon,0,-.16,-.25,.09);
+     if(id==='smg'){c(.027,.2,bk,0,.012,-.55);b(.115,.05,.11,weaponGlow,0,.045,-.22)}
+     if(id==='carbine'){c(.036,.22,weaponCarbon,0,.012,-.51);ringZ(.033,.005,edgeMetal,0,.012,-.61);b(.08,.028,.07,weaponGlow,0,.095,-.3)}
+     if(id==='burst'){for(let k=0;k<3;k++)c(.016,.12,edgeMetal,(k-1)*.035,.02,-.49);b(.12,.04,.13,weaponGlow,0,.115,-.06)}
+   }else if(id==='shotgun'){
+     // Pump-action fore-end, paired barrel collars and visible shell carrier.
+     b(.14,.082,.22,darkRubber,0,-.035,-.24);
+     for(let n=0;n<8;n++)b(.145,.011,.012,edgeMetal,0,-.035,-.32+n*.025);
+     c(.028,.49,weaponSteelMaterial,-.035,.025,-.37);c(.028,.49,weaponSteelMaterial,.035,.025,-.37);
+     for(let n=0;n<5;n++){const z=.16-n*.055;c(.015,.042,n%2?edgeMetal:mt,.095,-.01,z);b(.03,.009,.035,bk,.095,.015,z)}
+     b(.12,.045,.18,weaponCarbon,0,-.095,.14);b(.11,.018,.2,edgeMetal,0,-.12,.14);
+   }else if(id==='sniper'){
+     // Oversized precision optic with separate objective/ocular lenses, turrets and bipod.
+     c(.052,.31,weaponCarbon,0,.215,-.105);c(.039,.25,opticGlass,0,.215,-.105);
+     ringZ(.057,.009,edgeMetal,0,.215,-.255);ringZ(.055,.009,edgeMetal,0,.215,.045);
+     c(.073,.045,edgeMetal,0,.215,-.105);
+     b(.16,.025,.07,bk,0,.287,-.105);b(.11,.016,.05,weaponGlow,0,.304,-.105);
+     b(.15,.025,.28,weaponCarbon,0,-.035,.2);b(.13,.055,.18,darkRubber,0,.005,.22);
+     rod(V(-.08,-.08,-.18),V(-.14,-.29,-.34),.012,edgeMetal);
+     rod(V(.08,-.08,-.18),V(.14,-.29,-.34),.012,edgeMetal);
+     b(.31,.018,.035,edgeMetal,0,-.29,-.34);
+   }else if(id==='lmg'){
+     // Oversized belt box, linked cartridges, heavy heat shield and folded support legs.
+     b(.17,.17,.24,weaponCarbon,0,-.17,-.13);b(.15,.13,.19,mt,0,-.17,-.14);
+     for(let n=0;n<9;n++)b(.12,.008,.012,edgeMetal,0,-.1,-.23+n*.022);
+     for(let n=0;n<7;n++){
+       const z=-.34+n*.045;c(.012,.035,n%2?edgeMetal:mt,.092,.01,z);
+       b(.025,.01,.032,bk,.092,.01,z);
+     }
+     rod(V(-.055,-.12,-.22),V(-.12,-.3,-.34),.012,edgeMetal);
+     rod(V(.055,-.12,-.22),V(.12,-.3,-.34),.012,edgeMetal);
+     b(.25,.018,.035,edgeMetal,0,-.3,-.34);
+   }else if(id==='revolver'){
+     // Fluted six-shot cylinder, crane, hammer spur and squared target sights.
+     c(.074,.18,weaponSteelMaterial,0,.005,-.045);
+     ringZ(.075,.008,edgeMetal,0,.005,-.14);ringZ(.075,.008,edgeMetal,0,.005,.05);
+     for(let k=0;k<6;k++){const a=k*Math.PI/3;c(.013,.16,bk,Math.cos(a)*.05,.005+Math.sin(a)*.05,-.045)}
+     b(.035,.05,.075,edgeMetal,0,.085,.055);b(.025,.045,.045,bk,0,.11,.085);
+     b(.09,.018,.055,edgeMetal,0,.11,-.18);
+   }else if(id==='arc'){
+     // Visible power cell, layered induction coils and segmented cooling fins.
+     c(.103,.25,weaponCarbon,0,.045,-.24);c(.082,.22,weaponGlow,0,.045,-.24);
+     for(let n=0;n<9;n++){const z=-.36+n*.03;ringZ(.112,.009,n%2?edgeMetal:weaponGlow,0,.045,z)}
+     b(.14,.12,.17,weaponCarbon,0,-.055,.1);b(.11,.09,.12,weaponGlow,0,-.045,.1);
+     for(let side of [-1,1])for(let n=0;n<5;n++)b(.012,.09,.018,edgeMetal,side*.085,.04,-.31+n*.04,.12);
+     b(.03,.03,.24,weaponGlow,.09,.055,-.24,.3);
+   }else if(id==='crossbow'){
+     // Reinforced bow limbs, tension cables, rail channel and a mounted bolt.
+     b(.045,.21,.075,weaponCarbon,-.29,.14,-.12,-.22);b(.045,.21,.075,weaponCarbon,.29,.14,-.12,.22);
+     rod(V(-.31,.24,-.12),V(-.23,.08,-.12),.012,edgeMetal);
+     rod(V(.31,.24,-.12),V(.23,.08,-.12),.012,edgeMetal);
+     rod(V(-.29,.24,-.12),V(0,.12,-.12),.004,weaponGlow);
+     rod(V(.29,.24,-.12),V(0,.12,-.12),.004,weaponGlow);
+     b(.055,.035,.5,weaponCarbon,0,.08,-.34);b(.035,.025,.45,edgeMetal,0,.103,-.34);
+     c(.012,.55,edgeMetal,0,.14,-.36);b(.12,.04,.09,opticGlass,0,.18,-.15);
+   }else if(id==='knife'){
+     const bladeMat=new THREE.MeshPhysicalMaterial({color:0xcbd8e8,metalness:.98,roughness:.16,clearcoat:1,clearcoatRoughness:.08});
+     shapedBlade(.52,.105,bladeMat,0,.035,-.02);
+     b(.09,.028,.12,weaponCarbon,0,.01,.015);b(.14,.025,.035,edgeMetal,0,.012,-.005);
+     for(let n=0;n<5;n++)b(.072,.008,.012,edgeMetal,0,-.008,.055+n*.02,.08);
+   }else if(id==='katana'||id==='longsword'||id==='dualblades'){
+     const colors={katana:0x9c43ff,longsword:0x78b9ff,dualblades:0x50e8ff};
+     const glowMat=new THREE.MeshPhysicalMaterial({color:colors[id],metalness:.94,roughness:.14,clearcoat:1,emissive:colors[id],emissiveIntensity:.35});
+     const bladeLength=id==='katana'?1.18:id==='longsword'?1.25:.84;
+     const bladeWidth=id==='katana'?.105:id==='longsword'?.15:.06;
+     if(id==='dualblades'){shapedBlade(bladeLength,bladeWidth,glowMat,-.13,.04,-.025);shapedBlade(bladeLength,bladeWidth,glowMat,.13,.04,-.025)}
+     else shapedBlade(bladeLength,bladeWidth,glowMat,0,.04,-.025);
+     b(id==='longsword'?.22:.18,.045,.055,edgeMetal,0,.028,-.045);
+     b(.085,.07,.18,weaponCarbon,0,0,.07);
+   }else if(id==='scythe'){
+     const bladeMat=new THREE.MeshPhysicalMaterial({color:0xcfc6ff,metalness:.96,roughness:.13,clearcoat:1,emissive:0x7a3cff,emissiveIntensity:.62});
+     const sh=new THREE.Shape();
+     sh.moveTo(-.07,0);sh.lineTo(.07,0);sh.quadraticCurveTo(.31,-.05,.43,-.29);
+     sh.quadraticCurveTo(.58,-.57,.49,-.78);sh.quadraticCurveTo(.36,-.52,.19,-.39);
+     sh.quadraticCurveTo(.08,-.29,-.07,-.27);sh.closePath();
+     const geo=new THREE.ExtrudeGeometry(sh,{depth:.032,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.009,bevelThickness:.008,curveSegments:10});
+     geo.translate(0,0,-.016);const blade=new THREE.Mesh(geo,bladeMat);blade.rotation.x=Math.PI/2;blade.position.set(.12,.045,-.72);gun.add(blade);
+     b(.13,.09,.15,weaponCarbon,0,.015,-.66);b(.09,.018,.3,weaponGlow,0,.03,-.62);
+   }
 
  gun.position.set(.31,-.34,-.78);gun.scale.setScalar(1);cam.add(gun);loadWeaponAsset(id,gun)}
 const BL=new THREE.PointLight(0xff9a40,0,30),FLT=new THREE.PointLight(0xff6a1a,0,14);scene.add(BL);scene.add(FLT);
