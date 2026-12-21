@@ -588,7 +588,6 @@ function updateWeather(dt){
    if(weatherFlashT>0){weatherFlashT=Math.max(0,weatherFlashT-dt);weatherLightning.intensity=weatherFlashT>0?Math.min(26,weatherFlashT*170):0}
    else if(weatherLightningTimer<=0){weatherLightning.position.set(P.pos.x+rr(-75,75),rr(18,38),P.pos.z+rr(-75,75));weatherFlashT=.18;weatherLightningTimer=rr(6,12)}
  }else if(weatherLightning)weatherLightning.intensity=0;
- showWeatherTag();
 }
 function addTag(e,ally){if(!e.mesh)return;const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px sans-serif';x.textAlign='center';x.fillStyle=ally?'#5cff9a':'#ff5a5a';x.shadowColor='#000';x.shadowBlur=6;x.fillText(e.name,128,42);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:!ally}));s.scale.set(1.6,.4,1);s.position.y=2.35;if(ally)s.renderOrder=10;e.mesh.add(s)}
 function botMesh3(team,variant=0){
@@ -1136,7 +1135,7 @@ function start(){
   if(!isP)e.mesh=botMesh3(tm,i);addTag(e,tm==sel.team);spawn(e);ents.push(e);if(isP)P=e}
  P.ammo={};for(const k in W)P.ammo[k]=W[k].m;P.w=sel.wp;P.rl=0;P.gr=2;P.fr=2;P.sl=0;P.ads=0;P.drv=null;P.dashInvuln=0;abilityCD={q:0,v:0,x:0};mkGun(P.w);
  $('menu').style.display='none';['top','bl','br','feed','flagmsg','mini','cross','vig','abilityHUD','earn','hint'].forEach(i=>$(i).style.display=i=='top'||i=='abilityHUD'?'flex':'block');
- state='play';cdT=3;$('end').style.display='none';try{cv.focus({preventScroll:true})}catch(e){try{cv.focus()}catch(x){}}if(!touchMode&&!touchForce)try{cv.requestPointerLock()}catch(e){}feed(sel.mode==='duel'?'Match started. Eliminate your rival!':'Match started. Capture the enemy flag!');$('hint').style.opacity=1;$('hint').textContent='WASD move · Shift sprint · Q unique weapon ability · V phase dash · X starfall · G/F grenades · E drive';setTimeout(()=>$('hint').style.opacity=0,10000);
+ state='play';cdT=3;showWeatherTag();$('end').style.display='none';try{cv.focus({preventScroll:true})}catch(e){try{cv.focus()}catch(x){}}if(!touchMode&&!touchForce)try{cv.requestPointerLock()}catch(e){}feed(sel.mode==='duel'?'Match started. Eliminate your rival!':'Match started. Capture the enemy flag!');$('hint').style.opacity=1;$('hint').textContent='WASD move · Shift sprint · Q unique weapon ability · V phase dash · X starfall · G/F grenades · E drive';setTimeout(()=>$('hint').style.opacity=0,10000);
 }
 function spawn(e){e.hp=100;e.alive=true;e.hasFlag=false;const z=sel.mode==='duel'?(e.team=='red'?18:-18):(e.team=='red'?150:-150);e.pos.set(rr(-9,9),0,z+(e.team=='red'?-5:5)+rr(-2,2));if(e.isP){yaw=e.team=='red'?0:Math.PI;pitch=0;e.vy=0;e.ammo=e.ammo||{};e.eh=1.7;if(e.isP&&e.gr!==undefined){e.gr=Math.max(e.gr,2);e.fr=Math.max(e.fr,1);e.drv=null}for(const k in W)e.ammo[k]=W[k].m}if(e.mesh){e.mesh.visible=true;e.mesh.rotation.x=0;e.fall=undefined;e.mesh.position.copy(e.pos)}$('dead').style.display='none'}
 function feed(t){const d=$('feed');d.innerHTML=(t+'<br>'+d.innerHTML).split('<br>').slice(0,5).join('<br>')}
