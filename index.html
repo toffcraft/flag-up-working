@@ -463,6 +463,21 @@ function resize(){R.setSize(innerWidth,innerHeight);if(comp)comp.setSize(innerWi
 const mf=new THREE.PointLight(0xffc870,0,14);mf.position.set(.26,-.15,-1);cam.add(mf);
 const SG=new THREE.BoxGeometry(.035,.035,.42),SMc={},SM=c=>SMc[c]||(SMc[c]=new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(3),transparent:true,opacity:.96}));let parts=[];
 function sparks(p,c,n){const cap=Q?110:42;for(let i=0;i<n&&parts.length<cap;i++){const vel=V(rr(-7,7),rr(1.5,8),rr(-7,7)),m=new THREE.Mesh(SG,SM(c));m.position.copy(p);m.quaternion.setFromUnitVectors(V(0,0,1),vel.clone().normalize());scene.add(m);parts.push({m,v:vel,t:rr(.24,.58),max:.58})}}
+function eliminationVFX(p,color){
+ // A quick, low-cost team-colored energy bloom marks every elimination.
+ const ringMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.38,.58,32),ringMat);
+ ring.rotation.x=-Math.PI/2;ring.position.copy(p).add(V(0,.07,0));scene.add(ring);
+ vfx.push({m:ring,t:.42,max:.42,r:5.8});
+ const haloMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false});
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(.42,.055,7,28),haloMat);
+ halo.rotation.x=-Math.PI/2;halo.position.copy(p).add(V(0,.12,0));scene.add(halo);
+ vfx.push({m:halo,t:.28,max:.28,r:4.2});
+ const flareMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false});
+ const flare=new THREE.Mesh(new THREE.CylinderGeometry(.08,.42,2.8,9,1,true),flareMat);
+ flare.position.copy(p).add(V(0,1.25,0));scene.add(flare);
+ vfx.push({m:flare,t:.32,max:.32,r:1.8});
+}
 function burstDebris(p,color,count=12){
  const cap=Q?34:14;
  for(let i=0;i<count&&parts.length<cap;i++){
@@ -897,7 +912,7 @@ function fire(sh,o,dir,dmg,spread,n,rg){if(sh&&sh.isP)muzzleVFX(o,dir,sh.w);for(
  const end=o.clone().add(d.clone().multiplyScalar(bt));if(bt<(rg||120)){sparks(end,best?0xffffff:0xffcc66,best?5:4);if(!best)impact(o,d,bt,dmg)}if(k<3&&!rg)tracer(sh,sh.isP?o.clone().add(V(0,-.2,0)).add(d.clone().multiplyScalar(1)):o,end);
  if(best){addImpactVFX(end,head?0xffe5a1:(sh.team==="red"?0xff6578:0x71bdff),head);hurt(best,dmg*(head?2:1),sh,head)}}}
 function hurt(e,dmg,by,head){if(!e.alive)return;if(e.isP&&e.dashInvuln>0)return;if(e.isP&&e.drv)dmg*=.4;e.hp-=dmg;if(by.isP){$('cross').classList.add('hit');setTimeout(()=>$('cross').classList.remove('hit'),90)}if(e.isP){$('vig').style.opacity=.8;setTimeout(()=>$('vig').style.opacity=0,250);shake=Math.max(shake,Math.min(.62,.12+dmg*.006));sparks(e.pos.clone().add(V(0,1.05,0)),0xff5268,Q?9:5)} 
- if(e.hp<=0){e.alive=false;e.st=0;sparks(e.pos.clone().add(V(0,1,0)),e.team==='red'?0xff536b:0x55baff,Q?18:9);burstDebris(e.pos.clone().add(V(0,.8,0)),e.team==='red'?0x9b3449:0x3478b8,Q?9:4);if(e.isP)e.weaponBuffT=0;if(e.isP&&e.drv)exitCar();e.rt=e.isP?4:5;if(e.hasFlag)dropFlag(e);e.hasFlag=false;if(e.mesh)e.fall=0;by.k++;feed(`<b style="color:${by.team=='red'?'#ff6b78':'#5aa0ff'}">${by.name}</b> eliminated ${e.name}${head?' (headshot)':''}`);
+ if(e.hp<=0){e.alive=false;e.st=0;eliminationVFX(e.pos.clone(),e.team==='red'?0xff536b:0x55baff);sparks(e.pos.clone().add(V(0,1,0)),e.team==='red'?0xff536b:0x55baff,Q?18:9);burstDebris(e.pos.clone().add(V(0,.8,0)),e.team==='red'?0x9b3449:0x3478b8,Q?9:4);if(e.isP)e.weaponBuffT=0;if(e.isP&&e.drv)exitCar();e.rt=e.isP?4:5;if(e.hasFlag)dropFlag(e);e.hasFlag=false;if(e.mesh)e.fall=0;by.k++;feed(`<b style="color:${by.team=='red'?'#ff6b78':'#5aa0ff'}">${by.name}</b> eliminated ${e.name}${head?' (headshot)':''}`);
   if(by!==e)by.st=(by.st||0)+1;if(sel.mode==='duel'&&by!==e){score[by.team]++;feed('DUEL SCORE — '+score[by.team]+' / 10');if(score[by.team]>=10)endMatch()}if(by.isP&&by!==e){mkills++;xpGain+=head?15:10;save.kills++;snd(900,.1);streak(by.st)}if(e.isP){$('scope').style.display='none';$('dead').style.display='flex'}}}
 function dropFlag(e){const f=flags[e.team=='red'?'blue':'red'];f.carrier=null;f.pos.copy(e.pos);f.pos.y=0;f.t=15;f.atHome=false;feed('Flag dropped!')}
 let AC;function snd(f,t=.06,v=.04){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+t)}catch(e){}}
