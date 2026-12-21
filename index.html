@@ -461,8 +461,8 @@ function mergeStaticMeshes(root,keep=new Set()){
 function draw(){if(comp&&Q)comp.render();else R.render(scene,cam)}
 function resize(){R.setSize(innerWidth,innerHeight);if(comp)comp.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 const mf=new THREE.PointLight(0xffc870,0,14);mf.position.set(.26,-.15,-1);cam.add(mf);
-const SG=new THREE.BoxGeometry(.07,.07,.07),SMc={},SM=c=>SMc[c]||(SMc[c]=new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(3)}));let parts=[];
-function sparks(p,c,n){const cap=Q?110:42;for(let i=0;i<n&&parts.length<cap;i++){const m=new THREE.Mesh(SG,SM(c));m.position.copy(p);m.rotation.set(rr(0,6),rr(0,6),rr(0,6));scene.add(m);parts.push({m,v:new THREE.Vector3(rr(-5,5),rr(1.5,7),rr(-5,5)),t:rr(.28,.62),max:.62})}}
+const SG=new THREE.BoxGeometry(.035,.035,.42),SMc={},SM=c=>SMc[c]||(SMc[c]=new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(3),transparent:true,opacity:.96}));let parts=[];
+function sparks(p,c,n){const cap=Q?110:42;for(let i=0;i<n&&parts.length<cap;i++){const vel=V(rr(-7,7),rr(1.5,8),rr(-7,7)),m=new THREE.Mesh(SG,SM(c));m.position.copy(p);m.quaternion.setFromUnitVectors(V(0,0,1),vel.clone().normalize());scene.add(m);parts.push({m,v:vel,t:rr(.24,.58),max:.58})}}
 function burstDebris(p,color,count=12){
  const cap=Q?34:14;
  for(let i=0;i<count&&parts.length<cap;i++){
@@ -690,9 +690,9 @@ function mkCar2old(x,z,yaw,i){const g=new THREE.Group(),pm=new THREE.MeshStandar
  const bc=a(new THREE.OctahedronGeometry(.3),lt(0xffd23d),0,3.1,0);
  g.position.set(x,0,z);g.rotation.y=yaw;world.add(g);const c={g,pos:V(x,0,z),yaw,sp:0,drv:null,bx:{a:0,b:0,c:0,d:0},wh,bc};carBox(c);boxes.push(c.bx);body.userData={car:c,hp:500,b:c.bx};walls.push(body);cars.push(c)}
 function spawnSmokePuff(pos){
- if(parts.length>(Q?62:26))return;
- const mesh=new THREE.Mesh(new THREE.SphereGeometry(.13,6,5),new THREE.MeshBasicMaterial({color:0x76869a,transparent:true,opacity:.3,depthWrite:false}));
- mesh.position.copy(pos);scene.add(mesh);parts.push({m:mesh,v:V(rr(-.6,.6),rr(.28,.85),rr(-.6,.6)),t:.48,max:.48,smoke:true});
+ if(parts.length>(Q?68:30))return;
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),new THREE.MeshBasicMaterial({color:0x667382,transparent:true,opacity:.34,depthWrite:false}));
+ mesh.position.copy(pos);mesh.scale.set(rr(.8,1.5),rr(.65,1.15),rr(.8,1.5));scene.add(mesh);parts.push({m:mesh,v:V(rr(-.9,.9),rr(.45,1.15),rr(-.9,.9)),t:rr(.65,1.05),max:1.05,smoke:true});
 }
 function mkCar(x,z,yaw,i){
  const g=new THREE.Group();g.rotation.order='YXZ';
