@@ -348,6 +348,60 @@ h3{color:#a9bfd9;font-size:11px;letter-spacing:.19em;border-bottom:1px solid #ff
  #feed{top:58px;right:10px;font-size:11px;max-width:48%}
  #perfReadout{top:10px;right:10px;font-size:9px}
 }
+
+/* Flagfall command UI refresh — deployment clarity + combat readability */
+#menu{background:
+ radial-gradient(ellipse at 78% 12%,#164b7055 0,transparent 36%),
+ radial-gradient(ellipse at 8% 84%,#8d263c33 0,transparent 38%),
+ linear-gradient(115deg,#070b13f5 0%,#0b1220f2 54%,#101827f5 100%),
+ repeating-linear-gradient(0deg,transparent 0 39px,#8eb5df08 39px 40px);
+}
+.command-header{position:relative;padding:10px 0 18px;border-bottom:1px solid #8da9d52b}
+.brand-emblem{box-shadow:0 0 26px #55baff35,inset 0 0 16px #55baff22}
+.command-hero{position:relative;overflow:hidden;border:1px solid #a8c8ef25;background:linear-gradient(110deg,#101b2beF,#0b1220d9 60%,#101827e8);box-shadow:0 18px 55px #0008}
+.command-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 0 64%,#54caff0a 100%),repeating-linear-gradient(0deg,transparent 0 5px,#fff04 5px 6px)}
+.hero-copy h2{letter-spacing:.04em;text-shadow:0 6px 30px #000}
+.hero-art{filter:drop-shadow(0 0 28px #238dd533)}
+.hero-core{box-shadow:0 0 70px #40bfff66,0 0 150px #2e86ff30}
+.console-heading{margin-top:26px}
+.console-heading>div b{letter-spacing:.04em}
+.nav{border-bottom-color:#8aa7d533}
+.tab{transition:color .18s,background .18s,border-color .18s}
+.tab.on{color:#fff;border-color:#6ed7ff;background:linear-gradient(#6ed7ff12,#ffc23d0b)}
+.command-grid>.box{position:relative;overflow:hidden;border-radius:8px;border-color:#8ca9d52b;background:linear-gradient(145deg,#172238f2,#0d1422f5);box-shadow:0 12px 30px #0005,inset 0 1px #ffffff0b;transition:transform .18s,border-color .18s,box-shadow .18s}
+.command-grid>.box:hover{border-color:#70caff66;box-shadow:0 16px 36px #0007,0 0 22px #2e86ff10}
+.command-grid>.box:before{content:"";position:absolute;left:0;top:0;width:42px;height:2px;background:linear-gradient(90deg,#62d8ff,transparent)}
+.command-grid h3{color:#d9e8ff;border-bottom-color:#91b7e51f}
+.opt{border-radius:6px;border-color:#7892b52d;background:linear-gradient(110deg,#0a1220,#111c2c);padding:12px 14px}
+.opt:hover:not(:disabled){border-color:#71d9ff;background:linear-gradient(110deg,#102238,#14233a);transform:translateY(-1px)}
+.opt.on{border-color:#ffc23d;background:linear-gradient(110deg,#29230f,#151b25);box-shadow:inset 3px 0 #ffc23d,0 0 18px #ffc23d12}
+.team{font-size:19px;min-height:70px}
+.team.red{border-left:3px solid #ff5265}
+.team.blue{border-left:3px solid #3f9dff}
+.team:disabled{filter:grayscale(.6);opacity:.48}
+.dots i{height:9px;border-radius:3px;background:#344158}
+.dots i.f{box-shadow:0 0 8px currentColor}
+.refresh-lobby,.mobile-toggle,.time-opt{border-radius:5px}
+.deploy-dock{position:sticky;bottom:0;z-index:7;margin:22px -10px 0;padding:16px 18px;background:linear-gradient(90deg,#0b1322f2,#111d30f5);border:1px solid #6ca6d433;border-bottom:0;box-shadow:0 -14px 40px #0007;backdrop-filter:blur(14px)}
+.deploy-copy small{color:#78dfff;letter-spacing:.18em}
+.go{background:linear-gradient(110deg,#ffe08a,#ffb72e 58%,#ff8a35);box-shadow:0 0 26px #ffb52e33,0 8px 24px #0007;transition:filter .18s,transform .18s}
+.go:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-2px)}
+#note{font-size:13px;color:#ffb5a8}
+#top{backdrop-filter:blur(12px);border:1px solid #ffffff22;border-top:0;border-radius:0 0 10px 10px;box-shadow:0 8px 30px #0006}
+#mini{border-radius:8px;box-shadow:0 8px 30px #0009;border-color:#8dbbe977}
+#bl,#br{filter:drop-shadow(0 3px 8px #000)}
+#feed{padding:10px 12px;border:1px solid #ffffff1c;border-radius:7px;background:linear-gradient(90deg,#07101bc9,transparent);max-width:min(340px,40vw)}
+#flagmsg{padding:8px 18px;border:1px solid #ffc23d55;border-radius:5px;background:#090e19c9;box-shadow:0 0 24px #ffc23d22}
+@media(max-width:760px){
+ #menu{padding:16px 12px}
+ .command-hero{grid-template-columns:1fr}
+ .hero-art{min-height:190px}
+ .deploy-dock{margin-left:0;margin-right:0;gap:10px;align-items:center}
+ .go{font-size:18px;padding:14px 30px}
+ #feed{max-width:55vw;font-size:12px}
+ #abilityHUD{bottom:94px;max-width:96vw;overflow-x:auto}
+ .ability-tile{min-width:112px}
+}
 </style></head><body>
 <canvas id="c"></canvas><div id="mobileControls" aria-label="Mobile game controls">
  <div id="movePad"><div id="moveNub"></div></div><div id="mobileLookHint">DRAG RIGHT SIDE TO AIM</div>
@@ -448,8 +502,8 @@ const SK={default:{n:'Factory',c:0x2a2f38,a:0x888d99,p:0},carbon:{n:'Carbon',c:0
 const MAPS=[{n:'Foundry',l:1,sky:0x71859a,gr:0x354a36,wl:0x59636d,ac:0xd58a46,seed:7,c:14},{n:'Canyon',l:2,sky:0x9a7055,gr:0x6e503b,wl:0x87684f,ac:0x8f6844,seed:21,c:18},{n:'Neon Yard',l:4,sky:0x111735,gr:0x151c34,wl:0x2a3153,ac:0x00b8d4,seed:99,c:16}];
 let lobby={red:4,blue:3},sel={team:null,map:0,wp:'rifle',mode:'ctf'};
 const rr=(a,b)=>a+Math.random()*(b-a);
-function rollLobby(){lobby.red=Math.round(rr(2,5));lobby.blue=Math.round(rr(2,5));if(lobby.red>=5&&lobby.blue>=5)lobby.blue=4;chk()}
-function chk(){if(sel.team&&lobby[sel.team]>=5){$('note').textContent='The '+sel.team+' team just filled up. Pick another team.';sel.team=null}}
+function rollLobby(){/* Local bot match: reserve a guaranteed player slot on both sides. */lobby.red=3;lobby.blue=3;chk()}
+function chk(){/* Bot counts are stable in local matches; never revoke a selected team during deployment. */if(sel.team&&lobby[sel.team]>=5){sel.team=null}}
 function menu(){
  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===sel.mode));const teamBox=document.querySelector('.team-box');if(teamBox)teamBox.style.display=sel.mode==='duel'?'none':'';
  document.querySelectorAll('[data-time]').forEach(b=>b.classList.toggle('on',b.dataset.time===dayNightMode));
@@ -469,7 +523,7 @@ function menu(){
 }
 $('tr').onclick=()=>{sel.team='red';$('note').textContent='';menu()};$('tb').onclick=()=>{sel.team='blue';$('note').textContent='';menu()};
 $('rf').onclick=()=>{rollLobby();menu()};
-setInterval(()=>{if($('menu').style.display=='none')return;const t=Math.random()<.5?'red':'blue';lobby[t]=Math.max(2,Math.min(5,lobby[t]+(Math.random()<.5?1:-1)));chk();menu()},6000);
+/* No fake live-lobby churn: the selected team remains available until deployment. */
 // ---- three
 const cv=$('c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.9;R.outputEncoding=THREE.sRGBEncoding;R.sortObjects=true;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.1,460);cam.rotation.order='YXZ';scene.add(cam);
@@ -1162,7 +1216,7 @@ function botMesh(team){const col=team=='red'?0xff4757:0x2e86ff,g=new THREE.Group
  const gn=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.6),new THREE.MeshStandardMaterial({color:0x222}));gn.position.set(.3,1.1,-.4);g.add(b,h,gn);g.traverse(o=>o.castShadow=true);world.add(g);return g}
 const NAMES=['Vex','Nova','Kilo','Rook','Echo','Zed','Mako','Juno','Orin','Pyra'];
 function start(){
- M=MAPS[sel.map];if(sel.mode==='duel')sel.team='red';if(!sel.team)sel.team=lobby.red<5&&lobby.red<=lobby.blue?'red':lobby.blue<5?'blue':'red';if(sel.mode!=='duel'&&lobby[sel.team]>=5){$('note').textContent='That team is full. You can’t join it.';sel.team=null;menu();return}
+ M=MAPS[sel.map];if(sel.mode==='duel')sel.team='red';if(!sel.team)sel.team=(lobby.red<=lobby.blue?'red':'blue');if(sel.mode!=='duel'&&lobby[sel.team]>=5){sel.team=sel.team==='red'?'blue':'red'}if(sel.mode!=='duel'&&lobby[sel.team]>=5){$('note').textContent='Both squads are full. Refresh the local lobby and deploy again.';sel.team=null;menu();return}
  build();matchElapsed=0;weaponAbilityCD={};abilityCineT=0;snd(100,.01,.001);ents=[];score={red:0,blue:0};tleft=420;xpGain=0;mkills=0;mcaps=0;tracers=[];
  for(const tm of['red','blue'])for(let i=0;i<(sel.mode==='duel'?1:5);i++){const isP=tm==sel.team&&i==0;const e={team:tm,i,hp:100,alive:true,pos:V(),vy:0,name:isP?'You':NAMES[(i+(tm=='red'?0:5))%10],hasFlag:false,rt:0,cd:0,react:0,scan:rr(0,.3),role:i%3,isP,k:0,stuck:0,sd:0,wp:V(),wpt:0,gc:rr(6,12),st:0};
   if(!isP)e.mesh=botMesh3(tm,i);addTag(e,tm==sel.team);spawn(e);ents.push(e);if(isP)P=e}
