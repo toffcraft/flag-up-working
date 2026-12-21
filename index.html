@@ -576,6 +576,38 @@ function mkGun(id){cam.remove(gun);gun=new THREE.Group();const s=SK[save.skin]||
    if(id=='arc'){c(.085,.12,ac,0,.03,-.2);c(.055,.18,bk,0,.03,-.2);b(.07,.035,.24,ac,0,.13,-.2)}
    if(id=='burst'){b(.09,.07,.13,ac,0,.07,-.12);b(.025,.16,.16,bk,0,-.02,.1)}
    if(id=='carbine'){b(.06,.055,.22,ac,0,.09,-.08);b(.035,.1,.1,bk,0,-.08,.1)}
+   // Detailed first-person weapon pass: receiver, handguard, barrel, muzzle, stock, grip and rail hardware.
+   const steel=new THREE.MeshStandardMaterial({color:0x343a43,metalness:.88,roughness:.24}),darkRubber=new THREE.MeshStandardMaterial({color:0x101216,metalness:.12,roughness:.82}),edgeMetal=new THREE.MeshStandardMaterial({color:0x69727e,metalness:.92,roughness:.2}),opticGlass=new THREE.MeshStandardMaterial({color:0x172c3c,metalness:.35,roughness:.12,emissive:0x1d88c8,emissiveIntensity:.22});
+   const firearm=(w,h,d,m,x,y,z,rx=0)=>b(w,h,d,m,x,y,z,rx);
+   const tube=(r,len,m,x,y,z)=>c(r,len,m,x,y,z);
+   const long=id!=='pistol'&&id!=='revolver';
+   // Upper and lower receiver with machined side plates and fasteners.
+   firearm(.105,.115,.28,steel,0,.005,-.015);firearm(.112,.025,.25,edgeMetal,0,.067,-.015);
+   firearm(.012,.055,.17,bk,-.058,.008,-.025);firearm(.012,.055,.17,bk,.058,.008,-.025);
+   [-.105,.075].forEach(z=>[-1,1].forEach(side=>{const pin=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.008,12),edgeMetal);pin.rotation.z=Math.PI/2;pin.position.set(side*.061,.018,z);gun.add(pin)}));
+   // Barrel and a proper multi-port muzzle brake.
+   const barrelLen=id==='sniper'?.43:id==='shotgun'?.32:id==='pistol'?.2:id==='revolver'?.23:.28;
+   tube(.018,barrelLen,steel,0,.012,-(L/2+B/2+.13));
+   tube(.027,.075,bk,0,.012,-(L/2+B/2+.13+barrelLen/2));
+   firearm(.055,.055,.065,edgeMetal,0,.012,-(L/2+B/2+.13+barrelLen+.025));
+   [-1,1].forEach(side=>firearm(.009,.022,.04,bk,side*.021,.012,-(L/2+B/2+.13+barrelLen+.025)));
+   // Textured handguard, top Picatinny rail, front sight and rear sight.
+   if(long){firearm(.105,.105,id==='sniper'?.32:.25,mt,0,-.002,-.19);for(let z=-.28;z<-.04;z+=.045)firearm(.116,.012,.018,edgeMetal,0,.056,z);
+    firearm(.018,.045,.055,bk,0,.125,-.08);firearm(.075,.012,.055,edgeMetal,0,.153,-.08);
+    firearm(.035,.07,.045,bk,0,.125,.115);firearm(.09,.018,.045,edgeMetal,0,.164,.115);
+   }else{firearm(.095,.065,.14,mt,0,-.015,-.16);firearm(.09,.012,.13,edgeMetal,0,.043,-.16);firearm(.018,.04,.045,bk,0,.075,.045)}
+   // Ergonomic grip, trigger guard and trigger.
+   firearm(.065,.16,.105,darkRubber,0,-.115,.105,-.18);firearm(.075,.018,.09,steel,0,-.2,.105,-.18);
+   firearm(.065,.012,.105,steel,0,-.105,.015);firearm(.012,.05,.012,edgeMetal,0,-.13,-.015);
+   // Weapon-specific furniture and recognizable silhouettes.
+   if(id==='pistol'){firearm(.085,.07,.14,mt,0,.09,.04);firearm(.018,.04,.09,edgeMetal,0,.135,-.06);tube(.012,.055,bk,0,.095,-.31)}
+   if(id==='revolver'){tube(.072,.16,steel,0,.01,-.065);for(let k=0;k<6;k++){const a=k*Math.PI/3;const q=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.17,10),bk);q.rotation.x=Math.PI/2;q.position.set(Math.cos(a)*.047,.01,-.065+Math.sin(a)*.047);gun.add(q)}firearm(.08,.035,.12,mt,0,-.1,.09)}
+   if(id==='rifle'||id==='carbine'||id==='burst'||id==='smg'){firearm(.075,.22,.12,darkRubber,0,-.16,.035,.12);firearm(.13,.04,.19,steel,0,-.005,-.17)}
+   if(id==='shotgun'){tube(.027,.4,steel,0,.015,-.34);firearm(.11,.075,.23,darkRubber,0,-.075,-.14);firearm(.12,.035,.08,edgeMetal,0,-.04,-.25)}
+   if(id==='sniper'){tube(.05,.25,bk,0,.19,-.12);tube(.038,.19,opticGlass,0,.19,-.12);firearm(.1,.035,.12,edgeMetal,0,.245,-.12);firearm(.09,.035,.12,edgeMetal,0,.135,-.12);firearm(.075,.11,.24,darkRubber,0,-.025,.19)}
+   if(id==='lmg'){firearm(.12,.14,.22,steel,0,-.08,-.15);firearm(.025,.22,.035,edgeMetal,-.075,-.1,-.17,.12);firearm(.025,.22,.035,edgeMetal,.075,-.1,-.17,.12);firearm(.09,.07,.12,darkRubber,0,-.15,.14)}
+   if(id==='arc'){tube(.095,.22,ac,0,.045,-.2);tube(.073,.25,steel,0,.045,-.2);for(let k=0;k<5;k++)tube(.105,.018,edgeMetal,0,.045,-.29+k*.045);firearm(.14,.025,.12,ac,0,.16,-.2)}
+   if(id==='crossbow'){firearm(.035,.22,.08,steel,0,.12,-.12);firearm(.62,.035,.055,mt,0,.14,-.12);[-1,1].forEach(side=>{firearm(.035,.19,.06,ac,side*.29,.13,-.12,side*.18);firearm(.025,.1,.05,steel,side*.2,.13,-.12)});tube(.018,.5,edgeMetal,0,.1,-.37)}
   }
  else if(id=='knife'){b(.018,.055,.34,ac,0,0,-.27);b(.05,.045,.15,bk,0,0,-.045);b(.075,.025,.025,mt,0,0,-.12)}
   else if(id=='katana'){
