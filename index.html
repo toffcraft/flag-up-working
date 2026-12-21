@@ -624,7 +624,7 @@ function loadWeaponAsset(id,target){
  if(weaponArsenalLoading)return;
  weaponArsenalLoading=true;
  const loader=new THREE.GLTFLoader();
- loader.load('models/weapons/weapon-arsenal.glb',gltf=>{
+ loader.load('models/weapons/weapon-arsenal.glb?v=3.2.1',gltf=>{
   weaponArsenal=gltf;weaponArsenalLoading=false;
   const pending=weaponArsenalWaiters.slice();weaponArsenalWaiters.length=0;
   pending.forEach(fn=>fn(gltf));
