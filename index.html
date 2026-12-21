@@ -1001,6 +1001,8 @@ function build(){
   const rf=new THREE.Mesh(new THREE.BoxGeometry(w+.8,.4,d+.8),new THREE.MeshStandardMaterial({color:M.seed==99?0x14162b:0x6b3a2e,roughness:.8}));rf.position.set(cx,h+.2,cz);rf.receiveShadow=true;world.add(rf)};
  for(const[x,z,w,d,s] of [[-26,-28,10,8,1],[-8,-30,9,8,2],[16,-26,11,9,3],[28,-12,8,10,3],[-24,-8,8,9,2],[-13,-14,8,8,2],[-44,-46,10,9,1],[-14,-52,11,9,2],[14,-46,9,10,3],[38,-40,10,8,3],[-42,-20,9,9,2],[46,-8,9,9,3],[-28,-62,10,8,1],[30,-60,9,8,1],[-52,-6,8,9,2],[52,-26,8,9,3]]){const X=x*fx,S=fx<0&&s>1?5-s:s;curC=PAL[(w+d+s)%PAL.length];house(X,z,w,d,S,hh);house(-X,-z,w,d,S<2?1-S:5-S,hh);curC=0xffffff;wins(X,z,w,d);wins(-X,-z,w,d)}
  addBox(0,0,3,3,2.2,0,tr);[[2,-20,0],[-2,20,Math.PI],[-2,-4,0],[2,4,Math.PI],[2,-45,0],[-2,45,Math.PI],[6,-68,0],[-6,68,Math.PI]].forEach(([x,z,a],i)=>mkCar(x,z,a,i));
+ // Four additional interceptors patrol the expanded side districts.
+ [[-80,-22,0],[80,22,Math.PI],[-80,112,0],[80,-112,Math.PI]].forEach(([x,z,a],i)=>mkCar(x,z,a,i+2));
  for(const s of[-1,1]){addBox(-11,s*68,7,1,1.4,0,0).userData.hp=200;addBox(11,s*68,7,1,1.4,0,0).userData.hp=200}
  for(const[x,z] of[[-9,-3],[9,3],[18,-4],[-18,4],[6,-30],[-6,30],[-30,30],[30,-30]])addBox(x,z,1.8,1.8,1.6,0,0).userData.hp=120;
  for(const[x,z] of[[-7,-8],[-20,-20],[12,-12],[-34,-18],[22,-36],[-40,-34],[10,-62],[-52,-50],[40,-56],[-10,-38],[30,-24]]){tree(x*fx,z);tree(-x*fx,-z)}
