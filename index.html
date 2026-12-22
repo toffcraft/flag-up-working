@@ -540,6 +540,10 @@ html,body{height:100%;min-height:100%;overflow:hidden!important}
 #go.go:hover,.deploy-dock #go:hover{filter:brightness(1.13);box-shadow:0 0 34px #ce85ff77,0 10px 28px #0008!important}
 @media(max-width:760px){.weapon-showcase{inset:38px 12px 42px;padding:9px}.showcase-bottom b{font-size:10px}.showcase-q b{font-size:8px}}
 
+
+.showcase-art:after{content:"";position:absolute;inset:3% 2%;pointer-events:none;opacity:.72;background-image:radial-gradient(circle at 12% 28%,#e4f4ff 0 1px,transparent 2px),radial-gradient(circle at 83% 22%,var(--show-accent) 0 1.5px,transparent 3px),radial-gradient(circle at 72% 78%,#ffffff 0 1px,transparent 2px),radial-gradient(circle at 22% 72%,var(--show-accent) 0 1px,transparent 2px),radial-gradient(circle at 48% 16%,#d7eaff 0 1px,transparent 2px);animation:showcaseDust 5.5s ease-in-out infinite alternate}
+@keyframes showcaseDust{from{transform:translate3d(0,4px,0);opacity:.28}to{transform:translate3d(0,-8px,0);opacity:.86}}
+
 </style></head><body>
 <canvas id="c"></canvas><div id="mobileControls" aria-label="Mobile game controls">
  <div id="movePad"><div id="moveNub"></div></div><div id="mobileLookHint">DRAG RIGHT SIDE TO AIM</div>
@@ -706,10 +710,10 @@ function ffWeaponPreviewSvg(id,accent){
 }
 function ffUpdateWeaponShowcase(){
  const art=document.querySelector('.hero-art');if(!art)return;
- if(!$('weaponShowcase'))art.insertAdjacentHTML('beforeend',"<div class='weapon-showcase' id='weaponShowcase'><div class='showcase-top'><b>ARMORY / LIVE INSPECTION</b><span class='showcase-live'><i></i> VIEWPORT ACTIVE</span></div><div class='showcase-chip'>CODE UNLOCKED · SIGNATURE FINISH</div><div class='showcase-art' id='showcaseArt'></div><div class='showcase-bottom'><div><small>SELECTED WEAPON</small><b id='showcaseName'></b></div><div class='showcase-q'><small>Q · SIGNATURE ABILITY</small><b id='showcaseAbility'></b></div></div></div>");
+ if(!$('weaponShowcase'))art.insertAdjacentHTML('beforeend',"<div class='weapon-showcase' id='weaponShowcase'><div class='showcase-top'><b>ARMORY / LIVE INSPECTION</b><span class='showcase-live'><i></i> VIEWPORT ACTIVE</span></div><div class='showcase-chip' id='showcaseCodeState'></div><div class='showcase-art' id='showcaseArt'></div><div class='showcase-bottom'><div><small>SELECTED WEAPON</small><b id='showcaseName'></b></div><div class='showcase-q'><small>Q · SIGNATURE ABILITY</small><b id='showcaseAbility'></b></div></div></div>");
  const id=sel.wp||'rifle',accent=({pistol:'#ff4a62',rifle:'#ff9a53',smg:'#61efff',shotgun:'#ffc76a',sniper:'#67dfff',lmg:'#ffb95e',carbine:'#62f0d5',burst:'#d985ff',revolver:'#ffd077',arc:'#79edff',crossbow:'#a66cff',knife:'#ff6179',katana:'#c978ff',longsword:'#ffe39a',dualblades:'#7ff6ff',scythe:'#b65bff'})[id]||'#8fcfff';
  const card=$('weaponShowcase');card.dataset.weapon=id;card.style.setProperty('--show-accent',accent);
- $('showcaseArt').innerHTML=ffWeaponPreviewSvg(id,accent);$('showcaseName').textContent=W[id].n.toUpperCase();$('showcaseAbility').textContent=(WEAPON_ABILITIES[id]||WEAPON_ABILITIES.rifle).name;
+ $('showcaseArt').innerHTML=ffWeaponPreviewSvg(id,accent);$('showcaseName').textContent=W[id].n.toUpperCase();$('showcaseAbility').textContent=(WEAPON_ABILITIES[id]||WEAPON_ABILITIES.rifle).name;$('showcaseCodeState').textContent=(save.allWeapons?'CODE UNLOCKED':'ARMORY PREVIEW')+' · Q: '+(WEAPON_ABILITIES[id]||WEAPON_ABILITIES.rifle).name;
  $('heroWeapon').textContent=W[id].n.toUpperCase();$('heroAbility').textContent=(WEAPON_ABILITIES[id]||WEAPON_ABILITIES.rifle).name;
 }
 
