@@ -2026,6 +2026,23 @@ function build(){
   }
   detail(new THREE.BoxGeometry(34,.38,.9),landmarkSteel,0,8.1,z);detail(new THREE.BoxGeometry(28,.1,1.0),teamMat,0,8.35,z);detail(new THREE.BoxGeometry(30,.08,.28),teamMat,0,.07,z-side*7);
  }
+ // Low-cost architectural lighting: emissive fixtures and metal supports improve street readability at night.
+ const lampMetal=new THREE.MeshStandardMaterial({color:0x182535,metalness:.82,roughness:.28});
+ const lampGlow=new THREE.MeshStandardMaterial({color:M.seed===99?0x55edff:0xffd7a0,emissive:M.seed===99?0x00bde5:0xffa64d,emissiveIntensity:M.seed===99?2.8:1.9,metalness:.35,roughness:.2});
+ const streetLamps=[[-13,-46],[-13,46],[13,-46],[13,46],[-64,-13],[64,-13],[-64,13],[64,13]];
+ streetLamps.forEach(([x,z],i)=>{
+  detail(new THREE.CylinderGeometry(.11,.19,8.4,10),lampMetal,x,4.2,z);
+  detail(new THREE.CylinderGeometry(.24,.24,.16,12),lampMetal,x,8.42,z);
+  detail(new THREE.CylinderGeometry(.055,.07,2.1,8),lampMetal,x+(i%2?-.72:.72),8.35,z,0,0,i%2?-.7:.7);
+  detail(new THREE.BoxGeometry(.82,.14,.42),lampMetal,x+(i%2?-.95:.95),8.25,z);
+  detail(new THREE.BoxGeometry(.66,.07,.29),lampGlow,x+(i%2?-.95:.95),8.16,z);
+  detail(new THREE.TorusGeometry(.19,.025,6,16),lampGlow,x,7.95,z,Math.PI/2);
+ });
+ // Directional chevrons sit flush on the asphalt around major intersections.
+ const roadMarkMat=new THREE.MeshBasicMaterial({color:M.seed===99?0x20c9e8:0xe0d5bd,transparent:true,opacity:.34,side:THREE.DoubleSide});
+ for(const side of [-1,1])for(const z of [-28,28]){
+  const chevron=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.16),roadMarkMat);chevron.rotation.x=-Math.PI/2;chevron.rotation.z=Math.PI/4;chevron.position.set(side*23,.065,z);world.add(chevron);
+ }
  flags={};for(const tm of['red','blue']){const col=tm=='red'?0xff4757:0x2e86ff,z=tm=='red'?166:-166,home=V(0,0,z);
   const pad=new THREE.Mesh(new THREE.CylinderGeometry(6.5,6.5,.22,40),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:1.5}));pad.position.set(0,.11,z);world.add(pad);
   const baseTrim=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:1.1,metalness:.55,roughness:.28});
@@ -2218,6 +2235,26 @@ function addAbilitySigil(pos,color,id){
   const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.075,0),glowMat.clone());shard.position.set(Math.cos(a)*2.28,.045,Math.sin(a)*2.28);shard.rotation.y=a;group.add(shard);
  }
  const core=new THREE.Mesh(new THREE.CircleGeometry(.32,28),whiteMat.clone());core.rotation.x=-Math.PI/2;core.position.y=.025;group.add(core);
+ // Weapon-family center glyphs make ability activation tells visually distinct.
+ const signatureMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
+ const motif=(points,mat=signatureMat)=>{const geo=new THREE.BufferGeometry().setFromPoints(points.map(p=>V(p[0],.055,p[1])));group.add(new THREE.Line(geo,mat))};
+ if(id==='sniper'||id==='pistol'||id==='revolver'){
+  motif([[-.72,0],[.72,0]]);motif([[0,-.72],[0,.72]]);motif([[-.36,-.36],[.36,.36]]);motif([[-.36,.36],[.36,-.36]]);
+ }else if(id==='arc'){
+  for(let n=0;n<6;n++){const a=n*Math.PI/3,points=[];for(let j=0;j<7;j++){const t=j/6,r=1.1+t*.82,ang=a+(j%2?-.12:.12);points.push([Math.cos(ang)*r,Math.sin(ang)*r])}motif(points,new THREE.LineBasicMaterial({color:n%2?0xb8ffff:color,transparent:true,opacity:.88,blending:THREE.AdditiveBlending,depthWrite:false}))}
+ }else if(id==='katana'||id==='longsword'||id==='knife'){
+  for(let n=0;n<3;n++){const x=-.62+n*.62;motif([[x-.28,-.65],[x+.08,-.1],[x+.3,.58]],new THREE.LineBasicMaterial({color:n===1?0xffffff:color,transparent:true,opacity:.94,blending:THREE.AdditiveBlending,depthWrite:false}))}
+ }else if(id==='scythe'){
+  for(let n=0;n<3;n++){const arc=new THREE.Mesh(new THREE.TorusGeometry(1.06+n*.25,.025,6,40,Math.PI*1.18),glowMat.clone());arc.rotation.x=Math.PI/2;arc.rotation.z=.4+n*.18;arc.position.y=.06+n*.008;group.add(arc)}
+ }else if(id==='shotgun'||id==='lmg'){
+  for(let n=-1;n<=1;n++)motif([[n*.28,-.18],[n*.7,.35],[n*1.12,.82]],new THREE.LineBasicMaterial({color:n===0?0xffffff:color,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false}));
+ }else if(id==='dualblades'){
+  motif([[-.88,-.58],[-.25,0],[-.88,.58]]);motif([[.88,-.58],[.25,0],[.88,.58]]);
+ }else if(id==='crossbow'){
+  motif([[-.72,0],[0,-.55],[.72,0],[0,.55],[-.72,0]]);motif([[-.9,-.28],[.9,.28]]);motif([[-.9,.28],[.9,-.28]]);
+ }else{
+  for(let n=0;n<4;n++){const a=n*Math.PI/2;motif([[Math.cos(a)*.38,Math.sin(a)*.38],[Math.cos(a)*.94,Math.sin(a)*.94]])}
+ }
  world.add(group);abilityFX.push({kind:'sigil',obj:group,t:1.05,max:1.05,r:1});
 }
 function weaponAbility(){
