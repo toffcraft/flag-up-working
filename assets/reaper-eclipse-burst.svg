@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <radialGradient id="void" cx="46%" cy="40%" r="65%"><stop offset="0" stop-color="#000"/><stop offset=".72" stop-color="#020006"/><stop offset=".9" stop-color="#090016"/><stop offset="1" stop-color="#1a0631"/></radialGradient>
+ <radialGradient id="halo"><stop offset=".55" stop-color="#020006" stop-opacity="0"/><stop offset=".69" stop-color="#120020" stop-opacity=".12"/><stop offset=".75" stop-color="#9b25ff" stop-opacity=".75"/><stop offset=".785" stop-color="#fff" stop-opacity="1"/><stop offset=".81" stop-color="#ff72f2" stop-opacity=".98"/><stop offset=".845" stop-color="#7225ff" stop-opacity=".85"/><stop offset=".9" stop-color="#4010a8" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+ <linearGradient id="plasma" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6b1cff"/><stop offset=".35" stop-color="#ec65ff"/><stop offset=".52" stop-color="#fff"/><stop offset=".7" stop-color="#ff62ed"/><stop offset="1" stop-color="#7422ff"/></linearGradient>
+ <linearGradient id="white" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#a92fff" stop-opacity="0"/><stop offset=".48" stop-color="#fff"/><stop offset=".56" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#aa31ff" stop-opacity="0"/></linearGradient>
+ <filter id="bloom" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="22"/></filter>
+ <filter id="soft" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="7"/></filter>
+ <filter id="sharp" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.5"/></filter>
+</defs>
+<g fill="none" stroke-linecap="round">
+ <!-- Long dimensional rays -->
+ <g stroke="url(#plasma)" stroke-width="9" opacity=".75" filter="url(#soft)">
+  <path d="M510 378L508 12 M652 419L855 58 M680 510L1010 510 M650 643L950 906 M508 664L508 1010 M360 624L92 940 M343 512L12 512 M372 365L94 72"/>
+  <path d="M450 374L300 32 M580 372L740 18 M678 449L1000 300 M679 580L990 750 M576 670L725 1000 M438 671L250 1000 M345 576L25 760 M345 440L22 270"/>
+ </g>
+ <g stroke="#c04bff" stroke-width="3" opacity=".85">
+  <path d="M508 388L507 10 M640 418L873 36 M684 510L1024 508 M640 638L978 920 M509 661L512 1024 M380 632L55 981 M340 511L0 512 M380 380L55 45"/>
+  <path d="M470 374L364 24 M557 375L671 20 M670 465L1014 376 M670 560L1010 659 M560 670L670 1010 M459 670L346 1012 M350 560L18 665 M350 465L20 365"/>
+ </g>
+ <!-- Torn space tendrils curling around the eclipse -->
+ <g stroke="#5411b5" stroke-width="30" opacity=".45" filter="url(#bloom)">
+  <path d="M270 410C90 290 190 120 342 170S515 308 446 355"/>
+  <path d="M742 380C920 230 830 95 680 145S518 300 590 356"/>
+  <path d="M748 626C915 780 805 920 665 868S514 720 590 672"/>
+  <path d="M274 638C90 788 192 930 345 878S515 730 440 672"/>
+ </g>
+ <g stroke="url(#plasma)" stroke-width="11" opacity=".85">
+  <path d="M270 410C90 290 190 120 342 170S515 308 446 355"/>
+  <path d="M742 380C920 230 830 95 680 145S518 300 590 356"/>
+  <path d="M748 626C915 780 805 920 665 868S514 720 590 672"/>
+  <path d="M274 638C90 788 192 930 345 878S515 730 440 672"/>
+  <path d="M210 496C100 455 95 560 207 554S319 511 341 470"/>
+  <path d="M814 524C930 560 925 445 817 462S710 515 683 555"/>
+  <path d="M504 194C452 90 565 82 563 192S514 302 475 341"/>
+  <path d="M520 828C570 930 455 942 458 830S510 718 550 683"/>
+ </g>
+ <g stroke="#fff" stroke-width="3" opacity=".9" filter="url(#sharp)">
+  <path d="M270 410L310 362L352 377L384 330L428 350"/>
+  <path d="M742 380L708 345L667 359L624 320L590 356"/>
+  <path d="M748 626L704 664L663 644L621 695L590 672"/>
+  <path d="M274 638L312 671L356 652L396 696L440 672"/>
+  <path d="M210 496L246 468L275 492L315 470L341 470 M814 524L778 493L744 518L707 492L683 555"/>
+ </g>
+ <!-- Orbital hairline fragments -->
+ <g stroke="#d8a0ff" stroke-width="2.3" opacity=".58">
+  <ellipse cx="512" cy="512" rx="332" ry="286" transform="rotate(-21 512 512)" stroke-dasharray="115 24 50 36 82 40"/>
+  <ellipse cx="512" cy="512" rx="386" ry="320" transform="rotate(28 512 512)" stroke-dasharray="48 27 122 34 62 50"/>
+  <ellipse cx="512" cy="512" rx="300" ry="370" transform="rotate(73 512 512)" stroke-dasharray="77 36 32 22 109 45"/>
+ </g>
+</g>
+<!-- Eclipse corona bloom and luminous ring -->
+<circle cx="512" cy="512" r="410" fill="url(#halo)" filter="url(#bloom)" opacity=".98"/>
+<circle cx="512" cy="512" r="300" fill="none" stroke="#7622ff" stroke-width="70" opacity=".38" filter="url(#bloom)"/>
+<circle cx="512" cy="512" r="286" fill="none" stroke="url(#plasma)" stroke-width="36" opacity=".92" filter="url(#soft)"/>
+<circle cx="512" cy="512" r="282" fill="none" stroke="#fff" stroke-width="7" opacity=".98"/>
+<circle cx="512" cy="512" r="262" fill="none" stroke="#ff79f1" stroke-width="11" opacity=".85" filter="url(#soft)"/>
+<circle cx="512" cy="512" r="238" fill="none" stroke="#9a35ff" stroke-width="5" opacity=".8"/>
+<!-- Hot plasma flares around ring -->
+<g fill="none" stroke-linecap="round">
+ <path d="M287 392Q360 280 462 251Q542 222 617 274" stroke="#fff" stroke-width="12" filter="url(#soft)" opacity=".88"/>
+ <path d="M723 387Q790 497 733 621Q696 708 584 750" stroke="#fff" stroke-width="10" filter="url(#soft)" opacity=".82"/>
+ <path d="M305 645Q210 550 291 405" stroke="#e75bff" stroke-width="17" filter="url(#soft)" opacity=".84"/>
+ <path d="M510 230Q575 220 633 268M788 516Q783 596 728 654M500 793Q405 780 344 716" stroke="#fff" stroke-width="4" opacity=".95"/>
+</g>
+<!-- Event horizon -->
+<circle cx="512" cy="512" r="244" fill="url(#void)"/>
+<ellipse cx="512" cy="512" rx="225" ry="238" fill="#010005" opacity=".98"/>
+<ellipse cx="512" cy="512" rx="239" ry="250" fill="none" stroke="#b74cff" stroke-width="7" opacity=".66" filter="url(#soft)"/>
+<ellipse cx="512" cy="512" rx="244" ry="253" fill="none" stroke="#050009" stroke-width="15"/>
+<!-- Fractured white-hot cracks and crystalline shards -->
+<g stroke-linejoin="round">
+ <g fill="#080013" stroke="#c875ff" stroke-width="4" filter="url(#soft)">
+  <path d="M176 292l28-42 17 49-29 18z"/><path d="M830 302l40-22-6 55-34 17z"/>
+  <path d="M170 696l48-25-8 55-35 11z"/><path d="M822 724l31-52 22 42-30 35z"/>
+  <path d="M492 96l29-49 18 56-24 32z"/><path d="M488 922l47-36-4 67-35 26z"/>
+ </g>
+ <g fill="#e7b5ff" stroke="#fff" stroke-width="2">
+  <path d="M181 293l20-29 7 37z"/><path d="M837 305l21-12-9 28z"/>
+  <path d="M183 700l26-15-9 29z"/><path d="M835 719l17-29 8 30z"/>
+ </g>
+</g>
+<!-- Fine particle field -->
+<g fill="#f7d9ff">
+ <circle cx="115" cy="350" r="3"/><circle cx="900" cy="410" r="2"/><circle cx="128" cy="650" r="2.5"/><circle cx="890" cy="680" r="3"/>
+ <circle cx="392" cy="88" r="2"/><circle cx="662" cy="96" r="3"/><circle cx="383" cy="925" r="2"/><circle cx="670" cy="923" r="2.6"/>
+ <circle cx="242" cy="184" r="2"/><circle cx="778" cy="182" r="2"/><circle cx="236" cy="848" r="2"/><circle cx="776" cy="852" r="2"/>
+</g>
+</svg>
