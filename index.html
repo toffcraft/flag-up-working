@@ -1324,14 +1324,88 @@ function mkGun(id){
      const colors={longsword:0x78b9ff,dualblades:0x50e8ff};const glowMat=new THREE.MeshPhysicalMaterial({color:colors[id],metalness:.94,roughness:.14,clearcoat:1,emissive:colors[id],emissiveIntensity:.35});const bladeLength=id==='longsword'?1.25:.84,bladeWidth=id==='longsword'?.15:.06;
      if(id==='dualblades'){shapedBlade(bladeLength,bladeWidth,glowMat,-.13,.04,-.025);shapedBlade(bladeLength,bladeWidth,glowMat,.13,.04,-.025)}else shapedBlade(bladeLength,bladeWidth,glowMat,0,.04,-.025);b(id==='longsword'?.22:.18,.045,.055,edgeMetal,0,.028,-.045);b(.085,.07,.18,weaponCarbon,0,0,.07);
    }else if(id==='scythe'){
-     const bladeMat=new THREE.MeshPhysicalMaterial({color:0xcfc6ff,metalness:.96,roughness:.13,clearcoat:1,emissive:0x7a3cff,emissiveIntensity:.62});
+     // RIFT SCYTHE — forged obsidian crescent, dimensional fractures and a rune-bound pole.
+     const obsidian=new THREE.MeshPhysicalMaterial({color:0x090711,metalness:.96,roughness:.17,clearcoat:1,clearcoatRoughness:.045,emissive:0x31005e,emissiveIntensity:.42});
+     const obsidianSide=new THREE.MeshPhysicalMaterial({color:0x171020,metalness:.94,roughness:.2,clearcoat:1,emissive:0x210044,emissiveIntensity:.26});
+     const silverRune=new THREE.MeshStandardMaterial({color:0x9a91ad,metalness:1,roughness:.2,emissive:0x302044,emissiveIntensity:.35});
+     const violetEdge=new THREE.MeshBasicMaterial({color:0x9b35ff,transparent:true,opacity:.98,blending:THREE.AdditiveBlending,depthWrite:false});
+     const magentaEdge=new THREE.MeshBasicMaterial({color:0xff4ddd,transparent:true,opacity:.96,blending:THREE.AdditiveBlending,depthWrite:false});
+     const whiteEdge=new THREE.MeshBasicMaterial({color:0xe9c7ff,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});
+     // Long black-metal pole with a machined inner spine.
+     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.027,.039,1.9,20,1,false),obsidian);
+     pole.rotation.x=Math.PI/2;pole.position.set(0,0,-.47);pole.castShadow=true;gun.add(pole);
+     const poleSpine=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,1.72,8),silverRune);
+     poleSpine.rotation.x=Math.PI/2;poleSpine.position.set(.008,.012,-.47);gun.add(poleSpine);
+     // A sculpted crescent silhouette: thick at the socket, swept out to a hooked obsidian tip.
      const sh=new THREE.Shape();
-     sh.moveTo(-.07,0);sh.lineTo(.07,0);sh.quadraticCurveTo(.31,-.05,.43,-.29);
-     sh.quadraticCurveTo(.58,-.57,.49,-.78);sh.quadraticCurveTo(.36,-.52,.19,-.39);
-     sh.quadraticCurveTo(.08,-.29,-.07,-.27);sh.closePath();
-     const geo=new THREE.ExtrudeGeometry(sh,{depth:.032,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.009,bevelThickness:.008,curveSegments:10});
-     geo.translate(0,0,-.016);const blade=new THREE.Mesh(geo,bladeMat);blade.rotation.x=Math.PI/2;blade.position.set(.12,.045,-.72);gun.add(blade);
-     b(.13,.09,.15,weaponCarbon,0,.015,-.66);b(.09,.018,.3,weaponGlow,0,.03,-.62);
+     sh.moveTo(-.085,.07);
+     sh.quadraticCurveTo(.19,.12,.43,.015);
+     sh.quadraticCurveTo(.76,-.11,.91,-.48);
+     sh.quadraticCurveTo(.98,-.68,.86,-.91);
+     sh.quadraticCurveTo(.76,-.66,.57,-.52);
+     sh.quadraticCurveTo(.38,-.36,.19,-.34);
+     sh.quadraticCurveTo(.035,-.31,-.085,-.34);
+     sh.quadraticCurveTo(-.045,-.13,-.085,.07);
+     sh.closePath();
+     const geo=new THREE.ExtrudeGeometry(sh,{depth:.082,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.018,bevelThickness:.014,curveSegments:24});
+     geo.translate(0,0,-.041);geo.computeVertexNormals();
+     const bladeMat=new THREE.MeshPhysicalMaterial({color:0x100b1b,metalness:.97,roughness:.15,clearcoat:1,clearcoatRoughness:.035,emissive:0x6b0b9f,emissiveIntensity:.58,side:THREE.DoubleSide});
+     const blade=new THREE.Mesh(geo,bladeMat);blade.name='rift-scythe-obsidian-crescent';blade.rotation.x=Math.PI/2;blade.position.set(.13,.052,-.62);blade.castShadow=true;blade.receiveShadow=true;gun.add(blade);gun.userData.riftBladeMat=bladeMat;
+     // Layered blade bevel and the razor edge that catches the violet light.
+     const edgeCurve=new THREE.CatmullRomCurve3([
+       V(.13+.075,.075,-.55),V(.13+.34,.075,-.57),V(.13+.62,.075,-.70),
+       V(.13+.82,.075,-.94),V(.13+.91,.075,-1.10),V(.13+.87,.075,-1.34)
+     ]);
+     gun.add(new THREE.Mesh(new THREE.TubeGeometry(edgeCurve,64,.012,8,false),violetEdge));
+     gun.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+       V(.13+.09,.085,-.56),V(.13+.38,.085,-.59),V(.13+.68,.085,-.75),
+       V(.13+.86,.085,-1.02),V(.13+.90,.085,-1.31)
+     ]),56,.0045,6,false),whiteEdge));
+     // Deep branching dimensional fractures, embedded in the obsidian rather than painted on top.
+     const crackPaths=[
+       [V(.21,.098,-.64),V(.31,.098,-.73),V(.39,.098,-.70),V(.48,.098,-.84),V(.59,.098,-.91),V(.73,.098,-1.08),V(.84,.098,-1.25)],
+       [V(.38,.099,-.70),V(.47,.099,-.61),V(.55,.099,-.64),V(.63,.099,-.78),V(.77,.099,-.85)],
+       [V(.49,.10,-.87),V(.43,.10,-.99),V(.50,.10,-1.08),V(.57,.10,-1.25)],
+       [V(.68,.10,-.93),V(.75,.10,-1.00),V(.71,.10,-1.14),V(.82,.10,-1.23)]
+     ];
+     crackPaths.forEach((pts,i)=>{
+       const crackMat=i%2?magentaEdge:violetEdge;
+       gun.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),32,i===0?.009:.006,5,false),crackMat));
+       const hot=pts.slice(1,-1).map(p=>p.clone().add(V(.002,.003,.003)));
+       if(hot.length>1)gun.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hot),20,.0025,4,false),whiteEdge));
+     });
+     // Reinforced blade socket and split-wing guard.
+     const socket=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,.16,12,1,false),obsidianSide);socket.rotation.x=Math.PI/2;socket.position.set(.015,.025,-.57);gun.add(socket);
+     b(.34,.045,.075,silverRune,0,.045,-.56,.08);
+     b(.29,.018,.025,weaponGlow,0,.072,-.56,.08);
+     for(let side of [-1,1]){
+       const hook=new THREE.Mesh(new THREE.ConeGeometry(.035,.21,8),silverRune);hook.position.set(side*.16,.052,-.57);hook.rotation.z=side*.9;gun.add(hook);
+     }
+     // Rune bands and etched silver glyph strokes running down the shaft.
+     for(let n=0;n<10;n++){
+       const z=.34-n*.17;
+       const ring=new THREE.Mesh(new THREE.TorusGeometry(.038,.0045,6,28),n%2?silverRune:violetEdge);ring.position.set(0,0,z);gun.add(ring);
+       for(let side of [-1,1]){
+         const rune=b(.008,.026,.055,silverRune,side*.025,.025,z-.045,.22*(n%2?1:-1));
+         rune.rotation.y=side*.28;
+         const cut=b(.006,.012,.022,weaponGlow,side*.028,.031,z-.048,.22);
+       }
+     }
+     // Pommel and small floating obsidian barbs.
+     const pommel=new THREE.Mesh(new THREE.OctahedronGeometry(.075,1),obsidianSide);pommel.position.set(0,0,.49);pommel.rotation.set(.2,.3,.1);gun.add(pommel);
+     const pommelRing=new THREE.Mesh(new THREE.TorusGeometry(.09,.008,8,32),violetEdge);pommelRing.position.set(0,.012,.49);gun.add(pommelRing);
+     // A small black spatial tear sits inside the blade's hollow crescent.
+     const riftDisk=new THREE.Mesh(new THREE.CircleGeometry(.105,40),new THREE.MeshBasicMaterial({color:0x030008,transparent:true,opacity:.94,side:THREE.DoubleSide,depthWrite:false}));
+     riftDisk.position.set(.57,.105,-.94);gun.add(riftDisk);
+     const riftRim=new THREE.Mesh(new THREE.TorusGeometry(.112,.013,8,48),magentaEdge);riftRim.position.set(.57,.11,-.94);gun.add(riftRim);
+     const riftInner=new THREE.Mesh(new THREE.TorusGeometry(.075,.004,6,40),violetEdge);riftInner.position.set(.57,.112,-.94);riftInner.scale.set(1.35,.62,1);gun.add(riftInner);
+     const riftLight=new THREE.PointLight(0xb72dff,1.7,2.4,2);riftLight.position.set(.57,.17,-.94);gun.add(riftLight);
+     // A few razor-like fragments appear to have broken away from the blade edge.
+     for(let n=0;n<8;n++){
+       const shard=new THREE.Mesh(new THREE.TetrahedronGeometry(.022+(n%3)*.008,0),n%2?magentaEdge:violetEdge);
+       shard.position.set(.35+(n%4)*.14,.11,-.66-Math.floor(n/2)*.18);shard.rotation.set(n*.4,n*.7,n*.31);gun.add(shard);
+     }
+     buildRiftScytheAura(gun);
    }
 
  if(!W[id].x)buildFirearmAura(gun,id);gun.position.set(.31,-.34,-.78);gun.scale.setScalar(1);cam.add(gun);loadWeaponAsset(id,gun)}
@@ -1929,7 +2003,41 @@ function getGalaxyKatanaTexture(){
  const flare=ctx.createRadialGradient(256,255,0,256,255,65);flare.addColorStop(0,'rgba(255,255,255,.95)');flare.addColorStop(.08,'rgba(180,226,255,.65)');flare.addColorStop(.28,'rgba(208,90,255,.2)');flare.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=flare;ctx.fillRect(175,175,162,162);
  const texture=new THREE.CanvasTexture(canvas);texture.encoding=THREE.sRGBEncoding;texture.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());texture.needsUpdate=true;galaxyKatanaTexture=texture;return texture;
 }
-let katanaAura=null;
+let katanaAura=null,riftScytheAura=null;
+function buildRiftScytheAura(parent){
+ if(riftScytheAura&&riftScytheAura.parent)riftScytheAura.parent.remove(riftScytheAura);
+ const aura=new THREE.Group();aura.name='rift-scythe-dimensional-aura';parent.add(aura);riftScytheAura=aura;
+ const ringMaterials=[0x922cff,0xff4fdf,0xd9a2ff].map(color=>new THREE.MeshBasicMaterial({color,transparent:true,opacity:.82,blending:THREE.AdditiveBlending,depthWrite:false}));
+ for(let i=0;i<4;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.14+i*.026,.004+i*.001,6,48),ringMaterials[i%3]);ring.position.set(.57,.12,-.94);ring.rotation.set(.2+i*.42,.35-i*.25,i*.6);ring.userData.riftOrbit=i;aura.add(ring)}
+ const shardMats=[0xb94cff,0xff55dc,0xcbb4ff,0x7b35e8].map(color=>new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
+ for(let i=0;i<18;i++){
+  const a=i*2.399,rad=.17+(i%4)*.045;
+  const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.009+(i%3)*.006,0),shardMats[i%4]);
+  shard.position.set(.57+Math.cos(a)*rad,.12+Math.sin(a*1.7)*.07,-.94+Math.sin(a)*rad);
+  shard.userData.phase=a;shard.userData.base=shard.position.clone();aura.add(shard);
+ }
+ for(let bolt=0;bolt<3;bolt++){
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(10*3),3));
+  const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:bolt===1?0xff72e7:0xb56aff,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));
+  line.userData.riftLightning=bolt;line.frustumCulled=false;aura.add(line);
+ }
+ const light=new THREE.PointLight(0xa52cff,1.7,3.2,2);light.position.set(.57,.2,-.94);aura.add(light);aura.userData.light=light;
+}
+function updateRiftScytheAura(time){
+ if(!riftScytheAura)return;
+ riftScytheAura.visible=!!(P&&P.w==='scythe'&&state==='play'&&P.alive&&!P.drv);
+ riftScytheAura.rotation.z=Math.sin(time*1.45)*.035;
+ if(riftScytheAura.userData.light)riftScytheAura.userData.light.intensity=1.15+(.8*(.5+.5*Math.sin(time*5.1)));
+ riftScytheAura.children.forEach((o,i)=>{
+  if(o.userData.riftOrbit!==undefined){o.rotation.z=time*(i%2?1.8:-1.35)+i*.8;o.rotation.x=.2+Math.sin(time*1.7+i)*.16}
+  if(o.userData.phase!==undefined&&o.userData.base){const p=o.userData.base,a=o.userData.phase;o.position.set(p.x+Math.cos(time*1.1+a)*.018,p.y+Math.sin(time*2.2+a)*.025,p.z+Math.sin(time*1.5+a)*.018);o.rotation.set(time*.9+a,time*1.2+a*.5,time*.7)}
+  if(o.userData.riftLightning!==undefined){
+   const attr=o.geometry.attributes.position,bolt=o.userData.riftLightning;
+   for(let j=0;j<10;j++){const t=j/9,envelope=Math.sin(t*Math.PI),phase=time*10+bolt*2.7+j*1.9;attr.setXYZ(j,.57+Math.sin(phase)*.12*envelope,.12+Math.cos(phase*1.17)*.075*envelope,-.94-t*.28+Math.sin(phase*.7)*.035)}
+   attr.needsUpdate=true;o.material.opacity=.22+.72*(.5+.5*Math.sin(time*12+bolt*2.3));
+  }
+ });
+}
 function buildKatanaAura(parent){
  if(katanaAura&&katanaAura.parent)katanaAura.parent.remove(katanaAura);
  const aura=new THREE.Group();aura.name='galaxy-katana-aura';parent.add(aura);katanaAura=aura;
@@ -1956,6 +2064,18 @@ function meleeWeaponVFX(id){
  const width=id==='katana'?3.1:id==='scythe'?4.2:2.2,reach=id==='katana'?6.4:id==='scythe'?5.2:4.1;
  for(let arc=0;arc<3;arc++){const sign=arc===1?-1:1,base=origin.clone().addScaledVector(right,-width*.58*sign),mid=origin.clone().addScaledVector(fwd,reach*.58).addScaledVector(right,width*.25*sign).add(V(0,.8+arc*.22,0)),end=origin.clone().addScaledVector(fwd,reach).addScaledVector(right,width*.58*sign).add(V(0,.2,0));addEnergyTrail(base,mid,arc===1?meta.b:meta.a,id==='katana'?.16:.11,id==='katana'?.62:.42);addEnergyTrail(mid,end,arc===2?meta.c:meta.b,id==='katana'?.09:.07,id==='katana'?.5:.34)}
  const impact=origin.clone().addScaledVector(fwd,reach*.72);addShockwave(impact,meta.a,id==='katana'?7.2:3.6,id==='katana'?.58:.32);sparks(impact,meta.b,id==='katana'?42:14);if(id==='katana'){sparks(origin,meta.c,28);addShockwave(origin,meta.c,4.2,.46);addAbilitySlash(origin.clone().add(V(0,.15,0)),fwd,meta.a,8.8,4.3,.62);for(let layer=0;layer<3;layer++){const arc=new THREE.Mesh(new THREE.TorusGeometry(2.35+layer*.2,.075-layer*.014,8,64,Math.PI*.76),new THREE.MeshBasicMaterial({color:layer===1?0xffffff:layer===2?meta.c:meta.a,transparent:true,opacity:layer===1?.92:.78,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));arc.position.copy(origin).addScaledVector(fwd,2.1+layer*.12);arc.rotation.y=yaw;arc.rotation.z=-.15+layer*.14;arc.scale.set(1.16,.82,1);arc.renderOrder=7;scene.add(arc);abilityFX.push({kind:'slashArc',obj:arc,t:.52+layer*.045,max:.52+layer*.045,r:1.14+layer*.08})}addAbilityOrb(impact,0xb76aff,3.2,.58);triggerAbilityWorld(meta.a,.58,'katana-slash')}
+ if(id==='scythe'){
+  const sweep=origin.clone().addScaledVector(fwd,2.15).add(V(0,.45,0));
+  addAbilitySlash(sweep,fwd,0xb33cff,11.8,5.2,.78);
+  addAbilitySlash(sweep.clone().add(V(0,.18,0)),fwd,0xff4ddd,9.2,4.1,.58);
+  addShockwave(impact,0x9b35ff,6.8,.62);addShockwave(impact.clone().add(V(0,.12,0)),0xff4fdf,4.6,.46);
+  addAbilityOrb(impact,0x9a32ff,4.2,.68);sparks(impact,0xff69e9,34);sparks(origin,0x9e55ff,18);
+  for(let layer=0;layer<3;layer++){
+   const arc=new THREE.Mesh(new THREE.TorusGeometry(2.45+layer*.24,.065-layer*.012,8,64,Math.PI*.72),new THREE.MeshBasicMaterial({color:layer===1?0xffd5ff:layer===2?0xff4ddd:0x963cff,transparent:true,opacity:.84,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+   arc.position.copy(origin).addScaledVector(fwd,2.35+layer*.16);arc.rotation.y=yaw;arc.rotation.z=-.2+layer*.16;arc.scale.set(1.24,.9,1);arc.renderOrder=8;scene.add(arc);abilityFX.push({kind:'slashArc',obj:arc,t:.58+layer*.05,max:.58+layer*.05,r:1.2+layer*.1});
+  }
+  triggerAbilityWorld(0xa83bff,.72,'rift-scythe-slash');
+ }
 }
 function galaxySever(fromWeapon=false){
  const forward=dir();forward.y=0;forward.normalize();const origin=P.pos.clone();const center=origin.clone().addScaledVector(forward,46);center.y=27;
@@ -1983,7 +2103,7 @@ function loop(ts){requestAnimationFrame(loop);if(last&&ts-last<15.8)return;const
   if(sel.mode!=='duel')flagLogic(P,dt)}else{P.rt-=dt;$('rt').textContent='Respawning in '+Math.ceil(P.rt);if(P.rt<=0)spawn(P)}
  for(const e of ents)if(!e.isP)bot(e,dt,t);
  for(const k in flags){const f=flags[k];if(f.carrier){f.pos.copy(f.carrier.pos)}else if(!f.atHome){f.t-=dt;if(f.t<=0){f.pos.copy(f.home);f.atHome=true;feed('Flag returned automatically')}}f.mesh.position.set(f.pos.x,f.carrier?1.2:0,f.pos.z);f.mesh.rotation.y=t*1.2}
- cam.position.set(P.pos.x,P.pos.y+(P.alive?P.eh:.4),P.pos.z);cam.rotation.set(P.alive?pitch:-.2,yaw,P.alive?0:.8);if(P.drv){const c=P.drv;c.cy=c.cy===undefined?c.yaw:c.cy;c.cy+=(c.yaw-c.cy)*Math.min(1,dt*4);const cd=7+Math.min(3,Math.abs(c.sp)*.1);cam.position.set(c.pos.x+Math.sin(c.cy)*cd,3.2+Math.abs(c.sp)*.02,c.pos.z+Math.cos(c.cy)*cd);cam.lookAt(c.pos.x-Math.sin(c.yaw)*3,1.2,c.pos.z-Math.cos(c.yaw)*3)}if(shake>0){cam.position.x+=rr(-1,1)*shake*.15;cam.position.y+=rr(-1,1)*shake*.15}rec=Math.max(0,rec-dt);meleeSwingT=Math.max(0,meleeSwingT-dt*3.6);updateKatanaAura(ts*.001);const moving=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD),swayT=ts*.001,melee=!!W[P.w].x,swing=Math.sin((1-meleeSwingT)*Math.PI)*meleeSwingT;gun.position.set(.31*(1-P.ads)+.012+(moving?Math.sin(swayT*8)*.006:Math.sin(swayT*1.7)*.0015)+(melee?swing*.055:0),-.35+.16*P.ads+(moving?Math.abs(Math.cos(swayT*8))*.008:Math.sin(swayT*1.7)*.002)+(melee?swing*.045:0),-.78+(melee?swing*.12:rec*3));gun.rotation.x=(melee?swing*-.95:0)+(W[P.w].x?-rec*14:0)-.018+(moving?Math.sin(swayT*8)*.01:Math.sin(swayT*1.7)*.002);gun.rotation.y=(moving?Math.sin(swayT*4)*.008:0)-.012+(melee?swing*.22:0);gun.rotation.z=-.028+Math.sin(swayT*1.3)*.003+(melee?swing*-.7:0);gun.visible=P.alive&&!P.drv&&!(P.w==='sniper'&&P.ads>.72);{const ZM={pistol:62,rifle:42,smg:58,shotgun:66,sniper:ZS,lmg:40,carbine:48,burst:47,revolver:58,arc:45,crossbow:38},ads=(keys.rmb||keys.KeyZ)&&P.alive&&!P.drv&&!W[P.w].x?1:0;P.ads+=(ads-P.ads)*Math.min(1,dt*10);cam.fov=75+((ZM[P.w]||75)-75)*P.ads+(P.drv?Math.min(16,Math.abs(P.drv.sp)*.55):0);const sn=P.w==='sniper'&&P.ads>.72&&!P.drv,so=$('scope');so.className=sn?'sniper':'';so.style.display=sn?'block':'none';so.setAttribute('aria-hidden',sn?'false':'true');const cx=$('cross');cx.classList.toggle('melee',!!W[P.w].x);cx.style.opacity=sn?0:(P.w=='shotgun'?1-P.ads*.6:1-P.ads);cx.style.setProperty('--g',(10+W[P.w].s*700*(P.cr?.5:1)*(1-P.ads*.6)+(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD?10:0)*(1-P.ads))+'px')}if(abilityCineT>0){abilityCineT=Math.max(0,abilityCineT-dt);const cp=1-abilityCineT/abilityCineMax;cam.fov-=8.5*Math.sin(cp*Math.PI);cam.rotation.z=Math.sin(cp*Math.PI*2)*.045*(abilityCineT/abilityCineMax)}else cam.rotation.z=0;cam.updateProjectionMatrix();
+ cam.position.set(P.pos.x,P.pos.y+(P.alive?P.eh:.4),P.pos.z);cam.rotation.set(P.alive?pitch:-.2,yaw,P.alive?0:.8);if(P.drv){const c=P.drv;c.cy=c.cy===undefined?c.yaw:c.cy;c.cy+=(c.yaw-c.cy)*Math.min(1,dt*4);const cd=7+Math.min(3,Math.abs(c.sp)*.1);cam.position.set(c.pos.x+Math.sin(c.cy)*cd,3.2+Math.abs(c.sp)*.02,c.pos.z+Math.cos(c.cy)*cd);cam.lookAt(c.pos.x-Math.sin(c.yaw)*3,1.2,c.pos.z-Math.cos(c.yaw)*3)}if(shake>0){cam.position.x+=rr(-1,1)*shake*.15;cam.position.y+=rr(-1,1)*shake*.15}rec=Math.max(0,rec-dt);meleeSwingT=Math.max(0,meleeSwingT-dt*3.6);updateKatanaAura(ts*.001);updateRiftScytheAura(ts*.001);const moving=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD),swayT=ts*.001,melee=!!W[P.w].x,swing=Math.sin((1-meleeSwingT)*Math.PI)*meleeSwingT;gun.position.set(.31*(1-P.ads)+.012+(moving?Math.sin(swayT*8)*.006:Math.sin(swayT*1.7)*.0015)+(melee?swing*.055:0),-.35+.16*P.ads+(moving?Math.abs(Math.cos(swayT*8))*.008:Math.sin(swayT*1.7)*.002)+(melee?swing*.045:0),-.78+(melee?swing*.12:rec*3));gun.rotation.x=(melee?swing*-.95:0)+(W[P.w].x?-rec*14:0)-.018+(moving?Math.sin(swayT*8)*.01:Math.sin(swayT*1.7)*.002);gun.rotation.y=(moving?Math.sin(swayT*4)*.008:0)-.012+(melee?swing*.22:0);gun.rotation.z=-.028+Math.sin(swayT*1.3)*.003+(melee?swing*-.7:0);gun.visible=P.alive&&!P.drv&&!(P.w==='sniper'&&P.ads>.72);{const ZM={pistol:62,rifle:42,smg:58,shotgun:66,sniper:ZS,lmg:40,carbine:48,burst:47,revolver:58,arc:45,crossbow:38},ads=(keys.rmb||keys.KeyZ)&&P.alive&&!P.drv&&!W[P.w].x?1:0;P.ads+=(ads-P.ads)*Math.min(1,dt*10);cam.fov=75+((ZM[P.w]||75)-75)*P.ads+(P.drv?Math.min(16,Math.abs(P.drv.sp)*.55):0);const sn=P.w==='sniper'&&P.ads>.72&&!P.drv,so=$('scope');so.className=sn?'sniper':'';so.style.display=sn?'block':'none';so.setAttribute('aria-hidden',sn?'false':'true');const cx=$('cross');cx.classList.toggle('melee',!!W[P.w].x);cx.style.opacity=sn?0:(P.w=='shotgun'?1-P.ads*.6:1-P.ads);cx.style.setProperty('--g',(10+W[P.w].s*700*(P.cr?.5:1)*(1-P.ads*.6)+(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD?10:0)*(1-P.ads))+'px')}if(abilityCineT>0){abilityCineT=Math.max(0,abilityCineT-dt);const cp=1-abilityCineT/abilityCineMax;cam.fov-=8.5*Math.sin(cp*Math.PI);cam.rotation.z=Math.sin(cp*Math.PI*2)*.045*(abilityCineT/abilityCineMax)}else cam.rotation.z=0;cam.updateProjectionMatrix();
  tracers=tracers.filter(x=>{x.t-=dt;const f=Math.max(0,x.t/x.max),travel=1-f;x.head.position.y=-x.len*.5+travel*x.len;x.tail.position.y=-x.len*.5+Math.max(0,travel-.07)*x.len;x.glow.material.opacity=.96*f;x.core.material.opacity=f;x.outer.material.opacity=.98*f;x.tail.material.opacity=.9*f;if(x.t<=0){scene.remove(x.l);disposeTree(x.l);return false}return true});parts=parts.filter(x=>{x.t-=dt;x.v.y-=(x.smoke?1.4:x.fragment?19:12)*dt;x.m.position.addScaledVector(x.v,dt);if(x.fragment){x.m.rotation.x+=dt*9;x.m.rotation.y+=dt*12;x.m.material.opacity=Math.max(0,x.t/x.max)}else if(x.smoke){const k=1-x.t/x.max;x.m.scale.setScalar(.7+k*2.5);x.m.material.opacity=Math.max(0,.3*(1-k))}if(x.t<=0){scene.remove(x.m);if(x.smoke){x.m.geometry.dispose();x.m.material.dispose()}if(x.fragment)x.m.material.dispose();return false}return true});// Move the shared atmosphere buffer in-place; no per-frame allocations.
  const moteAttr=arenaMotes.geometry.attributes.position,mp=moteAttr.array;
  for(let i=0;i<mp.length;i+=3){mp[i]+=moteVel[i]*dt;mp[i+1]+=moteVel[i+1]*dt;mp[i+2]+=moteVel[i+2]*dt;if(mp[i]<-124)mp[i]=124;if(mp[i]>124)mp[i]=-124;if(mp[i+2]<-174)mp[i+2]=174;if(mp[i+2]>174)mp[i+2]=-174;if(mp[i+1]<1)mp[i+1]=30;if(mp[i+1]>31)mp[i+1]=1}
