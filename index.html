@@ -2029,7 +2029,7 @@ function build(){
  // Low-cost architectural lighting: emissive fixtures and metal supports improve street readability at night.
  const lampMetal=new THREE.MeshStandardMaterial({color:0x182535,metalness:.82,roughness:.28});
  const lampGlow=new THREE.MeshStandardMaterial({color:M.seed===99?0x55edff:0xffd7a0,emissive:M.seed===99?0x00bde5:0xffa64d,emissiveIntensity:M.seed===99?2.8:1.9,metalness:.35,roughness:.2});
- const streetLamps=[[-13,-46],[-13,46],[13,-46],[13,46],[-64,-13],[64,-13],[-64,13],[64,13]];
+ const streetLamps=[[-94,-38],[-94,-12],[-94,12],[-94,38],[94,-38],[94,-12],[94,12],[94,38]];
  streetLamps.forEach(([x,z],i)=>{
   detail(new THREE.CylinderGeometry(.11,.19,8.4,10),lampMetal,x,4.2,z);
   detail(new THREE.CylinderGeometry(.24,.24,.16,12),lampMetal,x,8.42,z);
@@ -2040,8 +2040,8 @@ function build(){
  });
  // Directional chevrons sit flush on the asphalt around major intersections.
  const roadMarkMat=new THREE.MeshBasicMaterial({color:M.seed===99?0x20c9e8:0xe0d5bd,transparent:true,opacity:.34,side:THREE.DoubleSide});
- for(const side of [-1,1])for(const z of [-28,28]){
-  const chevron=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.16),roadMarkMat);chevron.rotation.x=-Math.PI/2;chevron.rotation.z=Math.PI/4;chevron.position.set(side*23,.065,z);world.add(chevron);
+ for(const side of [-1,1])for(const z of [-60,0,60]){
+  const chevron=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.16),roadMarkMat);chevron.rotation.x=-Math.PI/2;chevron.rotation.z=Math.PI/4;chevron.position.set(side*86,.065,z);world.add(chevron);
  }
  flags={};for(const tm of['red','blue']){const col=tm=='red'?0xff4757:0x2e86ff,z=tm=='red'?166:-166,home=V(0,0,z);
   const pad=new THREE.Mesh(new THREE.CylinderGeometry(6.5,6.5,.22,40),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:1.5}));pad.position.set(0,.11,z);world.add(pad);
