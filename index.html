@@ -753,6 +753,7 @@ const FLAGFALL_WEAPON_ASSETS={
 };
 const flagfallWeaponCache=new Map(),flagfallWeaponPending=new Map();
 function clearFallbackWeaponMeshes(target){
+ target.userData.signatureKit=false;delete target.userData.signatureLight;
  const handRig=target.children.find(c=>c.name==='first-person-gloved-hands');
  for(const child of [...target.children]){
   if(child===handRig)continue;
