@@ -557,6 +557,11 @@ html,body{height:100%;min-height:100%;overflow:hidden!important}
 @keyframes scopeBreath{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.006)}}
 #cross{z-index:19!important}
 
+
+#starfallFlash{position:fixed;inset:0;z-index:29;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#fff 0%,#f4eaff 9%,#cf8cff 23%,#7b35d9 37%,transparent 68%);mix-blend-mode:screen}
+#starfallFlash.active{animation:starfallFlashPulse .42s cubic-bezier(.12,.7,.2,1) both}
+@keyframes starfallFlashPulse{0%{opacity:0}4%{opacity:1}13%{opacity:.94}38%{opacity:.28}100%{opacity:0}}
+
 </style></head><body>
 <canvas id="c"></canvas><div id="mobileControls" aria-label="Mobile game controls">
  <div id="movePad"><div id="moveNub"></div></div><div id="mobileLookHint">DRAG RIGHT SIDE TO AIM</div>
@@ -2193,7 +2198,7 @@ function spawnGalaxyRift(center,rotation){
   const hot=new THREE.Mesh(new THREE.TubeGeometry(curve,52,.16,8,false),new THREE.MeshBasicMaterial({color:0xd8faff,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(hot);
   const violet=new THREE.Mesh(new THREE.TubeGeometry(curve,52,.42,8,false),new THREE.MeshBasicMaterial({color:0xd94cff,transparent:true,opacity:.82,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(violet);
   group.position.copy(center);group.rotation.y=rotation;scene.add(group);abilityFX.push({kind:'rift',obj:group,shader,materials:[hot.material,violet.material],t:2.25,max:2.25});
- }function updateAbilityFX(dt){abilityFX=abilityFX.filter(a=>{a.t-=dt;const k=1-Math.max(0,a.t)/a.max;if(a.kind==='rift'){a.shader.uniforms.uTime.value+=dt;a.shader.uniforms.uFade.value=Math.min(1,a.t/.28)*Math.min(1,.25+k*8);a.obj.scale.set(1+k*.16,1+k*.1,1);a.materials.forEach(m=>m.opacity=Math.max(0,a.t/.32)*(m.color.getHex()==0x883bff?.75:1))}else if(a.kind==='tube'){a.obj.material.opacity=Math.max(0,a.t/a.max)*.95;a.obj.scale.set(1,1+k*.2,1)}else if(a.kind==='orb'){a.obj.scale.setScalar(.18+k*(a.r||3));a.obj.rotation.x+=dt*1.7;a.obj.rotation.y+=dt*2.4;a.obj.children.forEach((o,i)=>{if(o.material)o.material.opacity=Math.max(0,(1-k)*(i===0?.16:i===1?.82:.9))})}else if(a.kind==='orbit'){a.obj.scale.setScalar(.2+k*(a.r||3));a.obj.rotation.z+=dt*2.5;a.obj.material.opacity=Math.max(0,.8*(1-k))}else if(a.kind==='shock'){a.obj.scale.setScalar(.2+k*(a.r||12));a.obj.material.opacity=Math.max(0,.9*(1-k))}else if(a.kind==='beam'){a.obj.material.opacity=Math.max(0,(1-k)*.92);a.obj.scale.y=a.r||1}else if(a.kind==='impactRing'){a.obj.scale.setScalar(.35+k*(a.r||1.2));a.obj.material.opacity=Math.max(0,.88*(1-k))}else if(a.kind==='homing'){const target=a.target&&a.target.alive?V(a.target.pos.x,a.target.pos.y+1,a.target.pos.z):a.end;const progress=1-a.t/a.max;a.obj.position.lerpVectors(a.obj.position,target,Math.min(1,dt*7));a.obj.scale.setScalar(.35+progress*.3)}else if(a.kind==='slashArc'){a.obj.material.opacity=Math.max(0,(1-k)*.92);a.obj.scale.set(1.16+k*.34,.82+k*.52,1);a.obj.rotation.z+=dt*(a.obj.position.x%2?-.45:.45)}else if(a.kind==='reaperTexture'){a.material.uniforms.uOpacity.value=Math.max(0,1-k);a.obj.scale.setScalar(.82+k*.22)}else if(a.kind==='reaperCore'){a.obj.rotation.y+=dt*1.65;a.obj.rotation.z+=dt*.35;a.obj.scale.setScalar(.82+.2*Math.sin(k*Math.PI));if(a.light)a.light.intensity=4.5*(1-k)}if(a.t<=0){scene.remove(a.obj);a.obj.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});return false}return true})}
+ }function updateAbilityFX(dt){abilityFX=abilityFX.filter(a=>{a.t-=dt;const k=1-Math.max(0,a.t)/a.max;if(a.kind==='rift'){a.shader.uniforms.uTime.value+=dt;a.shader.uniforms.uFade.value=Math.min(1,a.t/.28)*Math.min(1,.25+k*8);a.obj.scale.set(1+k*.16,1+k*.1,1);a.materials.forEach(m=>m.opacity=Math.max(0,a.t/.32)*(m.color.getHex()==0x883bff?.75:1))}else if(a.kind==='tube'){a.obj.material.opacity=Math.max(0,a.t/a.max)*.95;a.obj.scale.set(1,1+k*.2,1)}else if(a.kind==='orb'){a.obj.scale.setScalar(.18+k*(a.r||3));a.obj.rotation.x+=dt*1.7;a.obj.rotation.y+=dt*2.4;a.obj.children.forEach((o,i)=>{if(o.material)o.material.opacity=Math.max(0,(1-k)*(i===0?.16:i===1?.82:.9))})}else if(a.kind==='orbit'){a.obj.scale.setScalar(.2+k*(a.r||3));a.obj.rotation.z+=dt*2.5;a.obj.material.opacity=Math.max(0,.8*(1-k))}else if(a.kind==='shock'){a.obj.scale.setScalar(.2+k*(a.r||12));a.obj.material.opacity=Math.max(0,.9*(1-k))}else if(a.kind==='beam'){a.obj.material.opacity=Math.max(0,(1-k)*.92);a.obj.scale.y=a.r||1}else if(a.kind==='impactRing'){a.obj.scale.setScalar(.35+k*(a.r||1.2));a.obj.material.opacity=Math.max(0,.88*(1-k))}else if(a.kind==='homing'){const target=a.target&&a.target.alive?V(a.target.pos.x,a.target.pos.y+1,a.target.pos.z):a.end;const progress=1-a.t/a.max;a.obj.position.lerpVectors(a.obj.position,target,Math.min(1,dt*7));a.obj.scale.setScalar(.35+progress*.3)}else if(a.kind==='slashArc'){a.obj.material.opacity=Math.max(0,(1-k)*.92);a.obj.scale.set(1.16+k*.34,.82+k*.52,1);a.obj.rotation.z+=dt*(a.obj.position.x%2?-.45:.45)}else if(a.kind==='reaperTexture'){a.material.uniforms.uOpacity.value=Math.max(0,1-k);a.obj.scale.setScalar(.82+k*.22)}else if(a.kind==='reaperCore'){a.obj.rotation.y+=dt*1.65;a.obj.rotation.z+=dt*.35;a.obj.scale.setScalar(.82+.2*Math.sin(k*Math.PI));if(a.light)a.light.intensity=4.5*(1-k)}else if(a.kind==='scorch'){a.obj.material.opacity=.78*(1-k);a.obj.scale.setScalar(1+.18*k)}else if(a.kind==='pillar'){const h=a.height*Math.min(1,k*2.4);a.obj.scale.y=Math.max(.025,h);a.obj.position.y=a.baseY+h*.5;a.obj.material.opacity=.82*(1-k)}if(a.t<=0){scene.remove(a.obj);a.obj.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});return false}return true})}
 let galaxyKatanaTexture=null;
 function getGalaxyKatanaTexture(){
  if(galaxyKatanaTexture)return galaxyKatanaTexture;
@@ -2314,9 +2319,71 @@ function voidPulse(){const center=P.pos.clone();center.y=.15;addShockwave(center
 function useQAbility(){weaponAbility()}
 function useWeaponAbility(){weaponAbility()}
 function phaseDash(){if(state!=='play'||cdT>0||!P||!P.alive||P.drv)return;if(abilityCD.v>0){ban('PHASE DASH '+Math.ceil(abilityCD.v)+'s');return}triggerAbilityWorld(0x55efff,1.35,'phase');const forward=dir();forward.y=0;forward.normalize();const start=P.pos.clone();for(let i=0;i<14;i++){const before=P.pos.clone();P.pos.addScaledVector(forward,.72);collide(P.pos,.52);if(P.pos.distanceTo(before)<.35)break}const end=P.pos.clone();addEnergyTrail(start.clone().add(V(0,.9,0)),end.clone().add(V(0,.9,0)),0x55efff,.2,.58);addEnergyTrail(start.clone().add(V(.22,.7,0)),end.clone().add(V(.22,.7,0)),0xd45cff,.09,.48);addShockwave(start.clone().add(V(0,.08,0)),0x55efff,4,.35);addShockwave(end.clone().add(V(0,.08,0)),0x9b68ff,6,.48);for(let i=1;i<5;i++){const p=start.clone().lerp(end,i/5).add(V(0,.8,0));addAbilityOrb(p,i%2?0x55efff:0xb66aff,1.1,.34)}sparks(start,0x55efff,16);sparks(end,0x9b68ff,24);P.dashInvuln=.38;abilityCD.v=8;shake=Math.max(shake,.18);snd(720,.1,.045);for(const e of ents){if(!e.alive||e.team===P.team||e.pos.distanceTo(end)>2.8)continue;hurt(e,42,P,false)}feed('Phase Dash — reality slipped around you')}
-function spawnMeteor(target,index){const color=index%2?0x55eaff:0xb46aff;const group=new THREE.Group();const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),new THREE.MeshBasicMaterial({color:0xffffff}));const shell=new THREE.Mesh(new THREE.IcosahedronGeometry(.8,1),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(core,shell);const light=new THREE.PointLight(color,7,18);light.position.y=0;group.add(light);const start=target.pos.clone().add(V(rr(-5,5),27+index*2,rr(-5,5)));group.position.copy(start);world.add(group);const trail=new THREE.Line(new THREE.BufferGeometry().setFromPoints([start.clone(),start.clone().add(V(0,8,0))]),new THREE.LineBasicMaterial({color:0xffd9ff,transparent:true,opacity:.96}));world.add(trail);const halo=new THREE.Mesh(new THREE.TorusGeometry(1.2,.055,7,28),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));halo.rotation.x=Math.PI/2;group.add(halo);meteors.push({group,trail,target,targetPos:target.pos.clone(),t:.78+index*.13,max:.78+index*.13,by:P,color})}
-function starfall(){if(state!=='play'||cdT>0||!P||!P.alive||P.drv)return;if(abilityCD.x>0){ban('STARFALL '+Math.ceil(abilityCD.x)+'s');return}const targets=ents.filter(e=>e.alive&&e.team!==P.team).sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos)).slice(0,3);triggerAbilityWorld(0xff783d,3.2,'starfall');abilityCD.x=26;abilityBanner('STARFALL');feed('STARFALL LOCKED — '+targets.length+' impact zone'+(targets.length===1?'':'s'));targets.forEach((e,i)=>spawnMeteor(e,i));shake=Math.max(shake,.24);snd(95,.28,.08)}
-function updateMeteors(dt){meteors=meteors.filter(m=>{m.t-=dt;const aim=m.target.alive?m.target.pos:m.targetPos;const startY=27+m.max*3;m.group.position.set(aim.x,Math.max(0,aim.y+startY*(m.t/m.max)),aim.z);m.group.rotation.x+=dt*7;m.group.rotation.z+=dt*5;const pa=m.trail.geometry.attributes.position,mp=m.group.position;pa.setXYZ(0,mp.x,mp.y,mp.z);pa.setXYZ(1,mp.x,mp.y+5,mp.z);pa.needsUpdate=true;if(m.t<=0){const impact=(m.target.alive?m.target.pos:m.targetPos).clone();impact.y=0;if(m.group.parent)m.group.parent.remove(m.group);if(m.trail.parent)m.trail.parent.remove(m.trail);m.trail.geometry.dispose();m.trail.material.dispose();boom(impact,6.5,105,m.by);addShockwave(impact,m.color,11,.72);sparks(impact,m.color,24);return false}return true})}
+
+let starfallScorchTexture=null,starfallFlashEl=null;
+function triggerStarfallFlash(){
+ if(!starfallFlashEl){starfallFlashEl=document.createElement('div');starfallFlashEl.id='starfallFlash';starfallFlashEl.setAttribute('aria-hidden','true');document.body.appendChild(starfallFlashEl)}
+ starfallFlashEl.classList.remove('active');void starfallFlashEl.offsetWidth;starfallFlashEl.classList.add('active');
+}
+function getStarfallScorchTexture(){
+ if(starfallScorchTexture)return starfallScorchTexture;
+ const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d'),g=ctx.createRadialGradient(128,128,8,128,128,126);
+ g.addColorStop(0,'rgba(1,0,8,.92)');g.addColorStop(.34,'rgba(9,2,22,.78)');g.addColorStop(.62,'rgba(32,8,54,.38)');g.addColorStop(1,'rgba(70,30,110,0)');ctx.fillStyle=g;ctx.fillRect(0,0,256,256);
+ for(let i=0;i<42;i++){const a=i*2.399,r=38+(i%9)*9,x=128+Math.cos(a)*r,y=128+Math.sin(a)*r;ctx.strokeStyle='rgba(202,126,255,'+(i%3===0?.22:.09)+')';ctx.lineWidth=i%4===0?2:1;ctx.beginPath();ctx.moveTo(128+Math.cos(a)*22,128+Math.sin(a)*22);ctx.lineTo(x,y);ctx.stroke()}
+ starfallScorchTexture=new THREE.CanvasTexture(c);starfallScorchTexture.needsUpdate=true;return starfallScorchTexture;
+}
+function starfallImpact(pos,by,index){
+ const p=pos.clone();p.y=.04;triggerStarfallFlash();
+ const scorch=new THREE.Mesh(new THREE.PlaneGeometry(10.5,10.5),new THREE.MeshBasicMaterial({map:getStarfallScorchTexture(),transparent:true,opacity:.78,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3}));
+ scorch.rotation.x=-Math.PI/2;scorch.position.copy(p);scorch.renderOrder=2;scene.add(scorch);abilityFX.push({kind:'scorch',obj:scorch,t:3.2,max:3.2,r:1});
+ boom(p,7.6,105,by);addShockwave(p.clone().add(V(0,.12,0)),0xf4e8ff,22,1.05);addShockwave(p.clone().add(V(0,.16,0)),0x9d45ff,17,.92);addShockwave(p.clone().add(V(0,.2,0)),0x5420a8,12,.78);
+ sparks(p,0xf5eaff,52);sparks(p,0xb66cff,36);shake=Math.max(shake,.62);snd(62,.42,.12);setTimeout(()=>snd(180,.23,.065),85);
+ for(let i=0;i<7;i++){
+  const a=i*Math.PI*2/7+index*.28,r=1.6+(i%3)*.7,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r,h=5.5+(i%4)*1.55;
+  const mat=new THREE.MeshBasicMaterial({color:i%3===0?0xffffff:i%2?0x9c4dff:0xd36cff,transparent:true,opacity:.82,blending:THREE.AdditiveBlending,depthWrite:false});
+  const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.07,.38,1,9,1,true),mat);pillar.position.set(x,.03,z);pillar.rotation.z=(i%2?.08:-.08);scene.add(pillar);
+  abilityFX.push({kind:'pillar',obj:pillar,t:.95,max:.95,height:h,baseY:.03});
+ }
+ for(let i=0;i<9;i++){const a=i*Math.PI*2/9,st=p.clone().add(V(Math.cos(a)*.6,.25,Math.sin(a)*.6)),en=p.clone().add(V(Math.cos(a)*rr(5,10),rr(2,5),Math.sin(a)*rr(5,10)));addEnergyTrail(st,en,i%2?0xd36cff:0xe5d6ff,.075,.72)}
+}
+function spawnMeteor(target,index){
+ const angle=.42+index*1.72,flat=V(Math.cos(angle),0,Math.sin(angle)),startOffset=V(-flat.x*37,18+index*1.2,-flat.z*37);
+ const group=new THREE.Group();group.name='starfall-comet-'+index;
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.43,22,18),new THREE.MeshBasicMaterial({color:0xffffff}));
+ const hotCore=new THREE.Mesh(new THREE.IcosahedronGeometry(.29,1),new THREE.MeshBasicMaterial({color:0xfff9ff,transparent:true,opacity:.98,blending:THREE.AdditiveBlending,depthWrite:false}));
+ const shell=new THREE.Mesh(new THREE.SphereGeometry(.68,20,16),new THREE.MeshBasicMaterial({color:0x6e25ff,transparent:true,opacity:.46,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+ const wire=new THREE.Mesh(new THREE.IcosahedronGeometry(.78,1),new THREE.MeshBasicMaterial({color:0xc24dff,transparent:true,opacity:.92,wireframe:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+ group.add(core,hotCore,shell,wire);
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(.88,.045,8,42),new THREE.MeshBasicMaterial({color:0xff8af6,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(halo);
+ const tailCurve=new THREE.CatmullRomCurve3([V(0,0,-.35),V(.12,.06,-1.4),V(-.13,.12,-3.1),V(.22,-.07,-5.2),V(.03,.02,-7.3)]);
+ const tailGlow=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,44,.28,9,false),new THREE.MeshBasicMaterial({color:0x762cff,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(tailGlow);
+ const tailHot=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,44,.095,7,false),new THREE.MeshBasicMaterial({color:0xf04dff,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(tailHot);
+ const tailCore=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0,0,-.28),V(.04,.03,-1.3),V(-.03,.05,-3.1),V(.04,0,-5.1)]),36,.025,6,false),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(tailCore);
+ for(let n=0;n<3;n++){const ribbon=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0,0,-.45),V((n-1)*.18,.12,-1.8),V((1-n)*.28,-.1,-3.8),V((n-1)*.22,.08,-6.4)]),30,.038,5,false),new THREE.MeshBasicMaterial({color:n===1?0xff4cdb:0xa45aff,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(ribbon)}
+ for(let n=0;n<14;n++){const a=n*2.399,r=.42+(n%4)*.12,chip=new THREE.Mesh(new THREE.OctahedronGeometry(.035+(n%3)*.012,0),new THREE.MeshBasicMaterial({color:n%3===0?0xffffff:0xd994ff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));chip.position.set(Math.cos(a)*r,Math.sin(a*1.7)*r,-.9-(n%6)*.82);group.add(chip)}
+ const light=new THREE.PointLight(0x9b46ff,10,28,2);light.position.set(0,0,-.2);group.add(light);
+ const targetPos=target.pos.clone(),start=targetPos.clone().add(startOffset);group.position.copy(start);world.add(group);
+ meteors.push({group,target,targetPos,startOffset,t:1.18+index*.12,max:1.18+index*.12,by:P,index,light});
+}
+function starfall(){
+ if(state!=='play'||cdT>0||!P||!P.alive||P.drv)return;
+ if(abilityCD.x>0){ban('STARFALL '+Math.ceil(abilityCD.x)+'s');return}
+ const targets=ents.filter(e=>e.alive&&e.team!==P.team).sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos)).slice(0,3);
+ triggerAbilityWorld(0x873aff,3.4,'starfall');abilityCD.x=26;abilityBanner('STARFALL');
+ feed('STARFALL INBOUND — '+targets.length+' COSMIC IMPACT ZONE'+(targets.length===1?'':'S'));
+ targets.forEach((e,i)=>spawnMeteor(e,i));shake=Math.max(shake,.3);snd(88,.34,.09);
+}
+function updateMeteors(dt){
+ meteors=meteors.filter(m=>{
+  m.t-=dt;const aim=m.target.alive?m.target.pos:m.targetPos,end=aim.clone().add(V(0,.78,0)),start=aim.clone().add(m.startOffset),progress=Math.min(1,Math.max(0,1-m.t/m.max)),ease=progress*progress*(3-2*progress);
+  const pos=start.clone().lerp(end,ease);pos.y+=Math.sin(progress*Math.PI)*1.15;m.group.position.copy(pos);
+  const heading=end.clone().sub(start).normalize();m.group.quaternion.setFromUnitVectors(V(0,0,1),heading);m.group.rotateZ(dt*(4+m.index));
+  const pulse=1+Math.sin((1-m.t/m.max)*Math.PI*8)*.07;m.group.children[0].scale.setScalar(pulse);m.group.children[2].scale.setScalar(1+.1*Math.sin(progress*Math.PI*5));if(m.light)m.light.intensity=9+Math.sin(progress*Math.PI*14)*2;
+  if(m.t<=0){const impact=(m.target.alive?m.target.pos:m.targetPos).clone();impact.y=0;if(m.group.parent)m.group.parent.remove(m.group);disposeTree(m.group);starfallImpact(impact,m.by,m.index);return false}
+  return true;
+ });
+}
+
 function updateAbilityHUD(){const meta=WEAPON_ABILITIES[P.w]||WEAPON_ABILITIES.rifle,qcd=weaponAbilityCD[P.w]||0;$('abQName').textContent=meta.name;$('abQState').textContent=qcd<=0?'READY':Math.ceil(qcd)+'s';$('weaponAbilityTile').classList.toggle('ready',qcd<=0);for(const [key,cd] of [['V',abilityCD.v],['X',abilityCD.x]]){const id='ab'+key;$(id).classList.toggle('ready',cd<=0);$('ab'+key+'State').textContent=cd<=0?'READY':Math.ceil(cd)+'s' }}
 let last=0,rec=0,weaponKick=0,weaponEquipT=0,shells=[];
 function loop(ts){requestAnimationFrame(loop);if(last&&ts-last<15.8)return;const dt=Math.min((ts-last)/1000,.05);last=ts;adaptPerformance(dt);if(state!='play'){if(state=='menu'||state=='end'){const a=ts/12000;cam.position.set(Math.sin(a)*78,30,Math.cos(a)*78);cam.rotation.set(0,0,0);cam.lookAt(0,3,0);cam.fov=62;cam.updateProjectionMatrix();gun.visible=false}if(scene.background)draw();return}if(cdT>0){if(!P.cp){P.cp=1;try{R.compile(scene,cam)}catch(e){}}cdT-=dt;$('cd').textContent=cdT>0?Math.ceil(cdT):'';cam.position.set(P.pos.x,1.7,P.pos.z);cam.rotation.set(pitch,yaw,0);cam.fov=75;cam.updateProjectionMatrix();gun.visible=true;draw();return}
