@@ -1845,14 +1845,14 @@ function buildKatanaAura(parent){
  const ringMat=new THREE.MeshBasicMaterial({color:0xb56aff,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false});
  for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.12+i*.025,.004+i*.001,5,36),i===1?new THREE.MeshBasicMaterial({color:0x7deaff,transparent:true,opacity:.78,blending:THREE.AdditiveBlending,depthWrite:false}):ringMat);ring.position.set(0,.045,-.23-i*.36);ring.rotation.set(Math.PI/2+i*.28,0,i*.7);ring.userData.orbit=i;aura.add(ring)}
  const starMat=[0xffb8fa,0x91eaff,0xffffff].map(color=>new THREE.MeshBasicMaterial({color,transparent:true,opacity:.88,blending:THREE.AdditiveBlending,depthWrite:false}));
- for(let i=0;i<26;i++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.009+(i%4)*.003,0),starMat[i%3]);const a=i*2.399;m.position.set(Math.cos(a)*(.045+(i%3)*.018),.055+Math.sin(a*1.7)*.04,-.1-(i%12)*.085);m.userData.phase=a;m.userData.baseZ=m.position.z;aura.add(m)}
+ for(let i=0;i<26;i++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.009+(i%4)*.003,0),starMat[i%3]);const a=i*2.399;m.position.set(Math.cos(a)*(.045+(i%3)*.018),.055+Math.sin(a*1.7)*.04,-.1-(i%12)*.085);m.userData.phase=a;m.userData.baseX=m.position.x;m.userData.baseY=m.position.y;m.userData.baseZ=m.position.z;aura.add(m)}
  const arcPts=[V(-.11,.065,-.16),V(-.16,.075,-.42),V(-.13,.065,-.72),V(-.055,.06,-1.04)];
  const arc=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arcPts),32,.012,5,false),new THREE.MeshBasicMaterial({color:0x9a56ff,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));aura.add(arc);
 }
 function updateKatanaAura(time){
  if(!katanaAura)return;katanaAura.visible=!!(P&&P.w==='katana'&&state==='play'&&P.alive&&!P.drv);
  katanaAura.rotation.z=Math.sin(time*1.15)*.035;
- katanaAura.children.forEach((o,i)=>{if(o.userData.orbit!==undefined){o.rotation.z+=.008*(i%2?1:-1);o.rotation.x+=.004}if(o.userData.baseZ!==undefined){o.position.x+=Math.sin(time*1.6+o.userData.phase)*.00045;o.position.y=.055+Math.sin(time*2.2+o.userData.phase)*.018}});
+ katanaAura.children.forEach((o,i)=>{if(o.userData.orbit!==undefined){o.rotation.z+=.008*(i%2?1:-1);o.rotation.x+=.004}if(o.userData.baseZ!==undefined){o.position.x=o.userData.baseX+Math.sin(time*1.6+o.userData.phase)*.012;o.position.y=o.userData.baseY+Math.sin(time*2.2+o.userData.phase)*.018}});
 }
 function meleeWeaponVFX(id){
  const meta={katana:{a:0xc76aff,b:0x72eaff,c:0xff8be8},knife:{a:0xb7d6ff,b:0xffffff,c:0x688cff},longsword:{a:0xffc56b,b:0xfff0bd,c:0x7ddcff},dualblades:{a:0x59f2ff,b:0xffffff,c:0x9b73ff},scythe:{a:0xa16aff,b:0xe4c8ff,c:0x44206f}}[id]||{a:0x9c67ff,b:0xffffff,c:0x72eaff};
