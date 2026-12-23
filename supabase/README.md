@@ -22,3 +22,16 @@ New accounts may require email confirmation, depending on your Supabase Auth set
 - A signed-in user can read or change only the row whose `user_id` matches their authenticated Supabase user ID.
 - Never commit a Supabase secret/service-role key to this repository.
 - Local browser saves continue working when cloud account configuration is blank or unavailable.
+
+## Online rooms and leaderboards
+
+After completing the account setup above:
+
+1. Run [online.sql](online.sql) in the Supabase SQL Editor after [schema.sql](schema.sql).
+2. Enable Realtime and turn off **Allow public access** in Realtime settings. The room client uses private channels with the included authorization policies.
+3. In **Online play**, sign in, choose a public name and save it. Public names and reported totals appear on the home leaderboard. Email addresses are never included in the leaderboard.
+4. Create a shared room or join using its 10-character code. Rooms expire after 12 hours. Friends can enter the shared arena to see one another's movement.
+
+Shared rooms currently support exploration. Capture the Flag, Duel and Free for All remain local matches against bots. Online competitive matches need a trusted match server for shared rules, validation and results. Leaderboard totals are player-reported and can be modified by clients.
+
+For the home Discord button, set `discordInviteUrl` in `account-config.js` to your community's HTTPS `discord.gg` or `discord.com/invite/` link.
