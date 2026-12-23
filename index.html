@@ -931,7 +931,10 @@ function ffInitAccount(){
   ffAccountClient.auth.onAuthStateChange((event,session)=>{
    const old=ffAccountUser&&ffAccountUser.id;
    ffAccountUser=session&&session.user||null;
-   if(old!==(ffAccountUser&&ffAccountUser.id))ffCloudReady=false;
+   if(old!==(ffAccountUser&&ffAccountUser.id)){
+     ffCloudReady=false;
+     setTimeout(()=>{if(typeof window.ffOnlineAccountChanged==='function')window.ffOnlineAccountChanged()},0);
+    }
    if(event==='PASSWORD_RECOVERY'){
     ffRecovery=true;ffAuthMode='recovery';
     setTimeout(()=>{ffOpenAccount();ffAccountMessage('Choose a new password for your account.')},0);
@@ -4030,7 +4033,7 @@ rollLobby();menu();preview();bindMobileControls();ffInitPlaytimeRewards();reques
 <dialog id="ffOnlineDialog" class="ff-social-dialog" aria-labelledby="ffOnlineTitle">
  <button class="close" id="ffOnlineClose" type="button" aria-label="Close online play">×</button>
  <h2 id="ffOnlineTitle">Online play</h2><p>Connect with friends in a shared arena. Match modes currently remain local.</p>
- <div><button id="ffOnlineAuth" type="button">Create account / sign in</button></div>
+ <div><button id="ffOnlineAuth" type="button">Create account</button><button id="ffOnlineSignIn" type="button">Sign in</button></div>
  <div id="ffOnlineControls" hidden>
   <label>Public player name<input id="ffPublicName" maxlength="20" placeholder="Choose a public name"></label>
   <button id="ffNameSave" type="button">Save public name</button>
@@ -4039,8 +4042,8 @@ rollLobby();menu();preview();bindMobileControls();ffInitPlaytimeRewards();reques
   <label>Room code<input id="ffJoinCode" maxlength="10" autocomplete="off" placeholder="10-character code"></label>
   <button id="ffOnlineJoin" type="button">Join room</button>
  </div>
- <div id="ffRoomInfo" hidden><p>Room code <strong id="ffRoomCode"></strong></p><p id="ffRoomCount"></p>
- <div class="actions"><button id="ffRoomEnter" type="button">Enter shared arena</button><button id="ffRoomLeave" type="button">Leave room</button></div></div>
+ <div id="ffRoomInfo" hidden><p>Room code <strong id="ffRoomCode" tabindex="-1"></strong></p><p id="ffRoomCount"></p><ul id="ffRoomRoster" aria-label="Connected players"></ul>
+ <div class="actions"><button id="ffRoomCopy" type="button">Copy code</button><button id="ffRoomReconnect" type="button" hidden>Reconnect</button><button id="ffRoomEnter" type="button">Enter shared arena</button><button id="ffRoomLeave" type="button">Leave room</button></div></div>
  <p id="ffOnlineStatus" role="status" aria-live="polite"></p>
 </dialog>
 <dialog id="ffDiscordDialog" class="ff-social-dialog" aria-labelledby="ffDiscordTitle">
