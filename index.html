@@ -565,6 +565,22 @@ html,body{height:100%;min-height:100%;overflow:hidden!important}
 </style>
 <style>
 
+
+#ffPlaytimeCard .ff-time-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0}
+#ffPlaytimeCard .ff-time-total{font-size:25px;font-weight:850;color:#b7edff;font-variant-numeric:tabular-nums}
+#ffPlaytimeCard .ff-time-track{height:8px;border-radius:9px;background:#26394c;overflow:hidden}
+#ffPlaytimeCard .ff-time-fill{height:100%;background:linear-gradient(90deg,#448aff,#64e4dc);width:0;transition:width .25s}
+#ffPlaytimeCard .ff-time-list{display:grid;gap:8px;margin:16px 0}
+#ffPlaytimeCard .ff-time-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1px solid #425b70;border-radius:8px;background:#132335}
+#ffPlaytimeCard .ff-time-row[data-state="ready"]{border-color:#61d9aa;background:#153a32}
+#ffPlaytimeCard .ff-time-row[data-state="claimed"]{opacity:.65}
+#ffPlaytimeCard .ff-time-row small{display:block;color:#a6b9ca}
+#ffPlaytimeCard .ff-time-row b{color:#a6eaff}
+#ffPlaytimeCard button:disabled{opacity:.5;cursor:default}
+#ffPlaytimeStatus{font-size:13px;color:#a9d9ee;margin-top:8px}
+#nav .tab[data-t="rewards"].ff-reward-ready:after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:#65e8ad;box-shadow:0 0 8px #65e8ad}
+#ffPlaytimeToast{position:fixed;left:50%;top:86px;transform:translateX(-50%);z-index:1400;padding:10px 16px;border:1px solid #69dcb1;border-radius:8px;background:#14342df2;color:#c6ffe8;font:700 13px system-ui,sans-serif;pointer-events:none;box-shadow:0 5px 20px #0007}
+#ffPlaytimeToast[hidden]{display:none!important}
 #ffPotatoToggle[aria-pressed="true"]{border-color:#6ce2af;color:#a3ffcf;background:#16382d}
 #ffPotatoHint{font-size:12px;color:#a8bed0;line-height:1.45;margin:6px 0 12px}
 #ffPotatoTip{position:fixed;right:18px;bottom:96px;z-index:1500;max-width:min(340px,calc(100vw - 36px));padding:15px 16px;border:1px solid #6097b8;border-radius:12px;background:#101f30f5;color:#e6f5ff;box-shadow:0 8px 28px #0008;font:13px/1.45 system-ui,sans-serif}
@@ -758,6 +774,12 @@ html,body{height:100%;min-height:100%;overflow:hidden!important}
  <div class="box"><h3>Weapon</h3><p class="panel-hint">Every weapon carries its own ultimate ability.</p><div id="wps"></div></div>
  <div class="box"><h3>Settings</h3><p class="panel-hint">Tune performance and the battlefield environment.</p><button class="opt graphics-opt" id="q">Graphics: Smooth (optimized)</button><button class="opt graphics-opt" id="ffPotatoToggle" type="button" aria-pressed="false">Potato Mode: Off</button><p id="ffPotatoHint">For slower computers. Lowers resolution and disables shadows, bloom, weather particles and decorative effects.</p><button class="mobile-toggle" id="mobileToggle" type="button">Mobile controls: Auto</button><label class="slider-label">MOUSE SENSITIVITY<input type="range" id="sens" min="1" max="5" step="0.1" value="2.2"></label><div class="time-panel"><label>WORLD TIME</label><div class="time-options"><button class="time-opt on" data-time="cycle">AUTO CYCLE</button><button class="time-opt" data-time="day">DAY</button><button class="time-opt" data-time="night">NIGHT</button></div><small id="timeHint">Auto Cycle moves from day to dusk to night, then dawn.</small></div><p class="settings-tip">Q weapon ultimate · V Phase Dash · X Starfall · Hold Tab for scoreboard.</p></div>
  <div class="box code-box"><h3>Redeem codes</h3><p class="panel-hint">Enter a Flagfall code to claim a special unlock.</p><div class="code-redeem-row"><input id="weaponCodeInput" type="text" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ENTER CODE"><button class="opt" id="weaponCodeRedeem" type="button">REDEEM CODE ↗</button></div><p class="code-reward">SPECIAL REWARD <b>FULL ARSENAL ACCESS</b><span>Unlocks every firearm, melee weapon and weapon ability.</span></p><div id="weaponCodeStatus" class="code-status" aria-live="polite">Enter a code above to redeem your reward.</div></div>
+ <div class="box" id="ffPlaytimeCard"><h3>Playtime rewards</h3><p class="panel-hint">Earn credits for time spent in matches. Milestones repeat every hour.</p>
+ <div class="ff-time-head"><span>Total playtime</span><span class="ff-time-total" id="ffPlaytimeTotal">00:00:00</span></div>
+ <div class="ff-time-track" role="progressbar" aria-label="Progress to next playtime reward" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="ff-time-fill" id="ffPlaytimeFill"></div></div>
+ <p id="ffPlaytimeNext" class="panel-hint"></p><div class="ff-time-list" id="ffPlaytimeList"></div>
+ <button class="opt" id="ffPlaytimeClaim" type="button" disabled>Claim rewards</button>
+ <div id="ffPlaytimeStatus" aria-live="polite">Play a match to earn credits.</div></div>
  <div class="box"><h3>Skin shop<span id="cr" style="float:right;color:var(--gold)"></span></h3><p class="panel-hint">Customize your weapon finish.</p><div id="skins"></div></div>
 </div>
 <div class="deploy-dock"><div class="deploy-copy"><small>READY FOR DEPLOYMENT?</small><b>Lock in your selection and enter the arena.</b><span id="note"></span></div><button class="go" id="go"><span>ENTER ARENA</span><i>↗</i></button></div>
@@ -793,7 +815,7 @@ html,body{height:100%;min-height:100%;overflow:hidden!important}
 <script>
 window.ffLoading.attach(window.THREE);
 const $=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
-let save={xp:0,kills:0,caps:0,wins:0,matches:0,cr:0,own:['default'],skin:'default',allWeapons:false};
+let save={xp:0,kills:0,caps:0,wins:0,matches:0,cr:0,playSeconds:0,playClaimed:0,own:['default'],skin:'default',allWeapons:false};
 try{Object.assign(save,JSON.parse(localStorage.getItem('ff_save')||'{}'))}catch(e){}
 let ffAccountClient=null,ffAccountUser=null,ffCloudTimer=null,ffAccountPanel=null,ffAccountNotice='',ffCloudStamp='';
 const persist=()=>{try{localStorage.setItem('ff_save',JSON.stringify(save));localStorage.setItem('ff_save_updated',new Date().toISOString())}catch(e){}ffQueueCloudSave()};
@@ -813,13 +835,16 @@ function ffOpenAccount(){ffAccountMarkup();ffAccountPanel.classList.add('open');
 function ffCloseAccount(){if(ffAccountPanel)ffAccountPanel.classList.remove('open');const b=document.getElementById('accountOpen');if(b)b.classList.remove('on')}
 function ffRenderAccount(){if(!ffAccountPanel)return;const ready=!!ffAccountClient,user=!!ffAccountUser;document.getElementById('accountSetup').hidden=ready;const form=document.getElementById('accountForm');form.hidden=user;form.querySelectorAll('input,button').forEach(el=>{el.disabled=!ready});document.getElementById('accountSignedIn').hidden=!user;document.getElementById('accountUserEmail').textContent=ffAccountUser&&ffAccountUser.email||'Signed-in pilot';document.getElementById('accountCloudTime').textContent=ffCloudStamp||'No cloud save found yet';document.getElementById('accountStatus').textContent=ffAccountNotice||(ready?'Sign in or create an account.':'Local progress is being saved on this device.')}
 function ffQueueCloudSave(){if(!ffAccountClient||!ffAccountUser)return;clearTimeout(ffCloudTimer);ffCloudTimer=setTimeout(()=>ffUploadCloud(true),2200)}
-function ffPackSave(){const owned=Array.isArray(save.own)?save.own.filter(k=>SK[k]):['default'];return{xp:Math.max(0,Number(save.xp)||0),kills:Math.max(0,Number(save.kills)||0),caps:Math.max(0,Number(save.caps)||0),wins:Math.max(0,Number(save.wins)||0),matches:Math.max(0,Number(save.matches)||0),cr:Math.max(0,Number(save.cr)||0),own:owned.length?owned:['default'],skin:SK[save.skin]?save.skin:'default',allWeapons:!!save.allWeapons}}
+function ffPackSave(){const owned=Array.isArray(save.own)?save.own.filter(k=>SK[k]):['default'];return{xp:Math.max(0,Number(save.xp)||0),kills:Math.max(0,Number(save.kills)||0),caps:Math.max(0,Number(save.caps)||0),wins:Math.max(0,Number(save.wins)||0),matches:Math.max(0,Number(save.matches)||0),cr:Math.max(0,Number(save.cr)||0),own:owned.length?owned:['default'],skin:SK[save.skin]?save.skin:'default',allWeapons:!!save.allWeapons,playSeconds:ffPlaySeconds(),playClaimed:ffClaimedCount()}}
 async function ffCreateAccount(){if(!ffAccountClient){ffAccountMessage('Cloud account setup is not configured yet.');return}const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value;if(!email||password.length<8){ffAccountMessage('Enter a valid email and a password with at least 8 characters.');return}ffAccountMessage('Creating your account…');const redirectTo=window.location.origin+window.location.pathname;const{data,error}=await ffAccountClient.auth.signUp({email,password,options:{emailRedirectTo:redirectTo}});if(error){ffAccountMessage(error.message);return}if(data.session){ffAccountUser=data.user;ffAccountMessage('Account created. Your local save can now be uploaded.');ffRenderAccount()}else ffAccountMessage('Account request sent. Check your email to confirm, then sign in.')}
 async function ffSignIn(){if(!ffAccountClient){ffAccountMessage('Cloud account setup is not configured yet.');return}const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value;if(!email||!password){ffAccountMessage('Enter your email and password.');return}ffAccountMessage('Signing in…');const{data,error}=await ffAccountClient.auth.signInWithPassword({email,password});if(error){ffAccountMessage(error.message);return}ffAccountUser=data.user;ffRenderAccount();await ffReadCloudMeta()}
 async function ffSignOut(){if(!ffAccountClient)return;const{error}=await ffAccountClient.auth.signOut();if(error){ffAccountMessage(error.message);return}ffAccountUser=null;ffCloudStamp='';ffAccountMessage('Signed out. Local progress remains on this device.');ffRenderAccount()}
 async function ffReadCloudMeta(){if(!ffAccountClient||!ffAccountUser)return;ffAccountMessage('Checking your cloud save…');const{data,error}=await ffAccountClient.from('player_saves').select('updated_at').eq('user_id',ffAccountUser.id).maybeSingle();if(error){ffCloudStamp='Cloud save table not ready';ffAccountMessage('Account signed in, but the save table is not ready. Run supabase/schema.sql in your project.');ffRenderAccount();return}ffCloudStamp=data?'Cloud save updated '+new Date(data.updated_at).toLocaleString():'No cloud save found yet';ffAccountMessage(data?'Cloud account ready. Choose upload or restore.':'Account ready. Upload this device to create your first cloud save.');ffRenderAccount()}
 async function ffUploadCloud(silent=false){if(!ffAccountClient||!ffAccountUser)return;clearTimeout(ffCloudTimer);if(!silent)ffAccountMessage('Uploading your progress…');const now=new Date().toISOString(),row={user_id:ffAccountUser.id,save_data:ffPackSave(),updated_at:now};const{error}=await ffAccountClient.from('player_saves').upsert(row,{onConflict:'user_id'});if(error){ffAccountMessage('Cloud save failed: '+error.message+' — check the Supabase table and policies.');return}ffCloudStamp='Cloud save updated '+new Date(now).toLocaleString();ffAccountMessage('Cloud save uploaded successfully.');ffRenderAccount()}
-async function ffRestoreCloud(){if(!ffAccountClient||!ffAccountUser)return;ffAccountMessage('Loading your cloud save…');const{data,error}=await ffAccountClient.from('player_saves').select('save_data,updated_at').eq('user_id',ffAccountUser.id).maybeSingle();if(error){ffAccountMessage('Could not load cloud save: '+error.message);return}if(!data){ffAccountMessage('There is no cloud save yet. Upload this device first.');return}const d=data.save_data||{};save.xp=Math.max(0,Number(d.xp)||0);save.kills=Math.max(0,Number(d.kills)||0);save.caps=Math.max(0,Number(d.caps)||0);save.wins=Math.max(0,Number(d.wins)||0);save.matches=Math.max(0,Number(d.matches)||0);save.cr=Math.max(0,Number(d.cr)||0);save.own=Array.isArray(d.own)?d.own.filter(k=>SK[k]):['default'];if(!save.own.includes('default'))save.own.unshift('default');save.skin=SK[d.skin]?d.skin:'default';save.allWeapons=!!d.allWeapons;localStorage.setItem('ff_save',JSON.stringify(save));localStorage.setItem('ff_save_updated',data.updated_at);ffCloudStamp='Cloud save restored from '+new Date(data.updated_at).toLocaleString();menu();ffAccountMessage('Cloud progress restored on this device.');ffRenderAccount()}
+async function ffRestoreCloud(){if(!ffAccountClient||!ffAccountUser)return;ffAccountMessage('Loading your cloud save…');const{data,error}=await ffAccountClient.from('player_saves').select('save_data,updated_at').eq('user_id',ffAccountUser.id).maybeSingle();if(error){ffAccountMessage('Could not load cloud save: '+error.message);return}if(!data){ffAccountMessage('There is no cloud save yet. Upload this device first.');return}const d=data.save_data||{};save.xp=Math.max(0,Number(d.xp)||0);save.kills=Math.max(0,Number(d.kills)||0);save.caps=Math.max(0,Number(d.caps)||0);save.wins=Math.max(0,Number(d.wins)||0);save.matches=Math.max(0,Number(d.matches)||0);save.cr=Math.max(0,Number(d.cr)||0);save.own=Array.isArray(d.own)?d.own.filter(k=>SK[k]):['default'];if(!save.own.includes('default'))save.own.unshift('default');save.skin=SK[d.skin]?d.skin:'default';save.allWeapons=!!d.allWeapons;
+ if(Number.isFinite(Number(d.playSeconds))&&d.playSeconds!=null)save.playSeconds=Math.max(0,Number(d.playSeconds));
+ if(Number.isFinite(Number(d.playClaimed))&&d.playClaimed!=null)save.playClaimed=Math.max(0,Math.floor(Number(d.playClaimed)));
+ save.playClaimed=ffClaimedCount();ffRenderPlaytimeRewards();localStorage.setItem('ff_save',JSON.stringify(save));localStorage.setItem('ff_save_updated',data.updated_at);ffCloudStamp='Cloud save restored from '+new Date(data.updated_at).toLocaleString();menu();ffAccountMessage('Cloud progress restored on this device.');ffRenderAccount()}
 ffInitAccount();
 const lv=()=>{let l=1,x=save.xp;while(x>=l*100){x-=l*100;l++}return{l,x,n:l*100}};
 // Display names are shared by the menu, previews, selection messages and HUD.
@@ -854,6 +879,84 @@ const rr=(a,b)=>a+Math.random()*(b-a);
 function rollLobby(){/* Local bot match: reserve a guaranteed player slot on both sides. */lobby.red=3;lobby.blue=3;chk()}
 function chk(){/* Bot counts are stable in local matches; never revoke a selected team during deployment. */if(sel.team&&lobby[sel.team]>=5){sel.team=null}}
 const FF_UNLOCK_ALL_CODE='FLAGFALL-ARSENAL';
+
+// Playtime rewards repeat each hour and are claimed explicitly in the Rewards tab.
+const FF_PLAY_MILESTONES=[300,900,1800,3600],FF_PLAY_CREDITS=[25,60,120,250];
+let ffPlayFraction=0,ffPlayLocalTick=0,ffPlayCloudTick=0,ffPlayToastTimer=0;
+function ffPlaySeconds(){
+ const n=Number(save.playSeconds);
+ return Number.isFinite(n)?Math.min(315360000,Math.max(0,Math.floor(n))):0;
+}
+function ffEarnedCount(seconds=ffPlaySeconds()){
+ const cycles=Math.floor(seconds/3600),remainder=seconds%3600;
+ return cycles*4+FF_PLAY_MILESTONES.filter(t=>remainder>=t).length;
+}
+function ffClaimedCount(){
+ const n=Number(save.playClaimed);
+ return Number.isFinite(n)?Math.min(ffEarnedCount(),Math.max(0,Math.floor(n))):0;
+}
+function ffCreditPrefix(count){
+ const cycles=Math.floor(count/4),remainder=count%4;
+ return cycles*455+FF_PLAY_CREDITS.slice(0,remainder).reduce((a,b)=>a+b,0);
+}
+function ffAvailableCredits(){return ffCreditPrefix(ffEarnedCount())-ffCreditPrefix(ffClaimedCount())}
+function ffFormatPlaytime(seconds){
+ const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=seconds%60;
+ return [h,m,s].map(n=>String(n).padStart(2,'0')).join(':');
+}
+function ffRenderPlaytimeRewards(){
+ const total=$('ffPlaytimeTotal');if(!total)return;
+ const seconds=ffPlaySeconds(),earned=ffEarnedCount(seconds),claimed=ffClaimedCount(),available=ffAvailableCredits();
+ const cycle=Math.floor(seconds/3600),within=seconds%3600;
+ const nextIndex=FF_PLAY_MILESTONES.findIndex(t=>t>within);
+ const stage=nextIndex<0?0:nextIndex,next=FF_PLAY_MILESTONES[stage],remaining=next-within;
+ total.textContent=ffFormatPlaytime(seconds);
+ $('ffPlaytimeFill').style.width=(within/next*100)+'%';
+ document.querySelector('#ffPlaytimeCard [role=progressbar]').setAttribute('aria-valuenow',Math.floor(within/next*100));
+ $('ffPlaytimeNext').textContent='Next reward in '+ffFormatPlaytime(Math.max(0,remaining))+' · '+FF_PLAY_CREDITS[stage]+' CR';
+ const list=$('ffPlaytimeList');
+ list.innerHTML=FF_PLAY_MILESTONES.map((t,i)=>{
+  const index=cycle*4+i,status=index<claimed?'claimed':index<earned?'ready':'upcoming';
+  return '<div class="ff-time-row" data-state="'+status+'"><div><b>'+Math.round(t/60)+' min</b><small>'+status.toUpperCase()+' · Hour '+(cycle+1)+'</small></div><b>+'+FF_PLAY_CREDITS[i]+' CR</b></div>';
+ }).join('');
+ const button=$('ffPlaytimeClaim');button.disabled=available<=0;
+ button.textContent=available>0?'Claim '+available+' CR':'Claim rewards';
+ $('ffPlaytimeStatus').textContent=available>0?available+' CR ready to claim.':'Time in active matches counts toward rewards.';
+ const tab=document.querySelector('#nav [data-t="rewards"]');if(tab)tab.classList.toggle('ff-reward-ready',available>0);
+}
+function ffSavePlaytimeLocal(){
+ try{localStorage.setItem('ff_save',JSON.stringify(save));localStorage.setItem('ff_save_updated',new Date().toISOString())}catch(e){}
+}
+function ffNotifyPlaytime(){
+ let toast=$('ffPlaytimeToast');
+ if(!toast){toast=document.createElement('div');toast.id='ffPlaytimeToast';toast.setAttribute('role','status');document.body.appendChild(toast)}
+ toast.textContent='Playtime reward ready · Claim it in Rewards';toast.hidden=false;
+ clearTimeout(ffPlayToastTimer);ffPlayToastTimer=setTimeout(()=>toast.hidden=true,5500);
+}
+function ffTickPlaytime(realDt){
+ if(state!=='play'||document.hidden||cdT>0||window.ffLoading.blockingMatch())return;
+ ffPlayFraction+=Math.min(.25,Math.max(0,realDt));
+ if(ffPlayFraction<1)return;
+ const add=Math.floor(ffPlayFraction);ffPlayFraction-=add;
+ const before=ffEarnedCount();save.playSeconds=Math.min(315360000,ffPlaySeconds()+add);
+ ffPlayLocalTick+=add;ffPlayCloudTick+=add;
+ if(ffEarnedCount()>before)ffNotifyPlaytime();
+ ffRenderPlaytimeRewards();
+ if(ffPlayLocalTick>=10){ffPlayLocalTick=0;ffSavePlaytimeLocal()}
+ if(ffPlayCloudTick>=60){ffPlayCloudTick=0;ffQueueCloudSave()}
+}
+function ffClaimPlaytime(){
+ const amount=ffAvailableCredits();if(amount<=0)return;
+ save.cr=Math.max(0,Number(save.cr)||0)+amount;save.playClaimed=ffEarnedCount();
+ persist();menu();ffRenderPlaytimeRewards();
+ $('ffPlaytimeStatus').textContent='Claimed '+amount+' CR.';
+}
+function ffInitPlaytimeRewards(){
+ $('ffPlaytimeClaim').onclick=ffClaimPlaytime;
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)ffSavePlaytimeLocal()});
+ window.addEventListener('pagehide',ffSavePlaytimeLocal);
+ ffRenderPlaytimeRewards();
+}
 function redeemFlagfallCode(){
  const input=$('weaponCodeInput'),status=$('weaponCodeStatus');
  const code=(input.value||'').trim().toUpperCase().replace(/\s+/g,'');
@@ -3238,7 +3341,7 @@ function updateMeteors(dt){
 
 function updateAbilityHUD(){const meta=WEAPON_ABILITIES[P.w]||WEAPON_ABILITIES.rifle,qcd=weaponAbilityCD[P.w]||0;$('abQName').textContent=meta.name;$('abQState').textContent=qcd<=0?'READY':Math.ceil(qcd)+'s';$('weaponAbilityTile').classList.toggle('ready',qcd<=0);for(const [key,cd] of [['V',abilityCD.v],['X',abilityCD.x]]){const id='ab'+key;$(id).classList.toggle('ready',cd<=0);$('ab'+key+'State').textContent=cd<=0?'READY':Math.ceil(cd)+'s' }}
 let last=0,rec=0,weaponKick=0,weaponEquipT=0,shells=[];
-function loop(ts){requestAnimationFrame(loop);if(window.ffLoading.blockingMatch()){last=ts;return;}if(last&&ts-last<15.8)return;const realDt=last?Math.max(.001,(ts-last)/1000):1/60,dt=Math.min(realDt,.05);last=ts;adaptPerformance(dt,realDt);if(state!='play'){if(state=='menu'||state=='end'){const a=ts/12000;cam.position.set(Math.sin(a)*78,30,Math.cos(a)*78);cam.rotation.set(0,0,0);cam.lookAt(0,3,0);cam.fov=62;cam.updateProjectionMatrix();gun.visible=false}if(scene.background)draw();return}if(cdT>0){if(!P.cp){P.cp=1;try{R.compile(scene,cam)}catch(e){}}cdT-=dt;$('cd').textContent=cdT>0?Math.ceil(cdT):'';cam.position.set(P.pos.x,1.7,P.pos.z);cam.rotation.set(pitch,yaw,0);cam.fov=75;cam.updateProjectionMatrix();gun.visible=true;draw();return}
+function loop(ts){requestAnimationFrame(loop);if(window.ffLoading.blockingMatch()){last=ts;return;}if(last&&ts-last<15.8)return;const realDt=last?Math.max(.001,(ts-last)/1000):1/60,dt=Math.min(realDt,.05);last=ts;adaptPerformance(dt,realDt);ffTickPlaytime(realDt);if(state!='play'){if(state=='menu'||state=='end'){const a=ts/12000;cam.position.set(Math.sin(a)*78,30,Math.cos(a)*78);cam.rotation.set(0,0,0);cam.lookAt(0,3,0);cam.fov=62;cam.updateProjectionMatrix();gun.visible=false}if(scene.background)draw();return}if(cdT>0){if(!P.cp){P.cp=1;try{R.compile(scene,cam)}catch(e){}}cdT-=dt;$('cd').textContent=cdT>0?Math.ceil(cdT):'';cam.position.set(P.pos.x,1.7,P.pos.z);cam.rotation.set(pitch,yaw,0);cam.fov=75;cam.updateProjectionMatrix();gun.visible=true;draw();return}
  tleft-=dt;const t=ts/1000;matchElapsed+=dt;updateWeather(dt);worldLightTick-=dt;if(worldLightTick<=0){if(dayNightMode==='cycle')updateWorldLighting();worldLightTick=.45;}updateAbilityWorld(dt);for(const c of cars){if(c.radar)c.radar.rotation.y+=dt*.78;if(c.turret)c.turret.rotation.y+=dt*(.24+Math.min(.38,Math.abs(c.sp)*.012));if(c.bc){c.bc.rotation.y+=dt*1.1;const pulse=1+Math.sin(t*3+c.pos.x*.07)*.045;c.bc.scale.setScalar(pulse)}const speed=Math.min(1,Math.max(0,(Math.abs(c.sp)-7)/20));if(c.wh)c.wh.forEach((w,i)=>{w.piv.position.y=.43+Math.sin(t*16+i*2.2)*speed*.018});if(c.engineCore){c.engineCore.scale.set(1,.46+speed*.2,1.28+speed*.25);c.engineCore.material.emissiveIntensity=1.8+speed*3.2+Math.sin(t*4+c.pos.z)*.35}if(c.roofPulse)c.roofPulse.rotation.z+=dt*(.7+speed*5);if(c.driveGlow)c.driveGlow.emissiveIntensity=1.8+speed*3.5;if(c.underglow)c.underglow.material.opacity=.17+speed*.3;if(c.exhaust)c.exhaust.forEach((e,i)=>e.material.emissiveIntensity=1.4+speed*5+Math.sin(t*18+i)*.8);if(c.boostFx)c.boostFx.forEach(b=>{b.flame.visible=speed>.03;b.flame.scale.set(.7+speed*.6,.25+speed*(1.1+.16*Math.sin(t*25+b.phase)),.7+speed*.5);b.flame.material.opacity=.35+speed*.6;b.light.intensity=speed*(4+Math.sin(t*22+b.phase)*1.5);b.nozzle.material.emissiveIntensity=1.8+speed*2.8});if(c.headlights)c.headlights.forEach(h=>h.intensity=1.2+speed*2)}updateFirearmAura(t);for(const k in weaponAbilityCD)weaponAbilityCD[k]=Math.max(0,weaponAbilityCD[k]-dt);abilityCD.q=Math.max(0,abilityCD.q-dt);abilityCD.v=Math.max(0,abilityCD.v-dt);abilityCD.x=Math.max(0,abilityCD.x-dt);if(P.weaponBuffT>0)P.weaponBuffT=Math.max(0,P.weaponBuffT-dt);if(P.dashInvuln>0)P.dashInvuln=Math.max(0,P.dashInvuln-dt);
  if(P.alive){if(P.drv)drive(dt);const cr=!!(keys.KeyC||keys.ControlLeft);P.cr=cr;P.eh+=((cr?1.05:1.7)-P.eh)*Math.min(1,dt*12);const sp=cr?4.5:keys.ShiftLeft?14:9,f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);let mx=-Math.sin(yaw)*f+Math.cos(yaw)*s,mz=-Math.cos(yaw)*f-Math.sin(yaw)*s;const m=Math.hypot(mx,mz)||1;
   if(!P.drv){if(cr&&!P.pcr&&(f||s)&&P.sl<=0){P.sl=.9;P.sx=mx/m;P.sz=mz/m}P.pcr=cr;
@@ -3309,13 +3412,13 @@ function ffBuildKeybindSettings(){
  panel.querySelectorAll('[data-bind]').forEach(b=>b.addEventListener('click',()=>{panel.querySelectorAll('[data-bind]').forEach(x=>x.classList.remove('listening'));b.classList.add('listening');$('bindCapture').textContent='PRESS A KEY FOR '+b.dataset.bind.toUpperCase();const capture=e=>{e.preventDefault();e.stopPropagation();if(e.code==='Escape'){}else{const duplicate=Object.entries(ffBinds).find(([a,c])=>c===e.code&&a!==b.dataset.bind);if(duplicate){$('bindCapture').textContent='ALREADY USED BY '+duplicate[0].toUpperCase()+' — CHOOSE ANOTHER KEY';return}ffBinds[b.dataset.bind]=e.code;ffSaveBinds();b.textContent=ffKeyName(e.code);$('bindCapture').textContent='SAVED · '+ffKeyName(e.code); }b.classList.remove('listening');removeEventListener('keydown',capture,true)};addEventListener('keydown',capture,true)}));
  $('resetBinds').onclick=()=>{ffBinds={...FF_DEFAULT_BINDS};ffSaveBinds();panel.querySelectorAll('[data-bind]').forEach(b=>b.textContent=ffKeyName(ffBindCode(b.dataset.bind)));$('bindCapture').textContent='DEFAULT CONTROLS RESTORED'};
 }
-(()=>{const nav=$('nav'),T={'Your rank':'play','Join a team':'play','Map':'play','Weapon':'loadout','Skin shop':'shop','Settings':'options','Redeem codes':'codes'},bx=[...document.querySelectorAll('.grid > .box')];
+(()=>{const nav=$('nav'),T={'Your rank':'play','Join a team':'play','Map':'play','Weapon':'loadout','Skin shop':'shop','Settings':'options','Redeem codes':'codes','Playtime rewards':'rewards'},bx=[...document.querySelectorAll('.grid > .box')];
  bx.forEach(b=>{b.dataset.tab=T[b.querySelector('h3').firstChild.textContent.trim()]||'play'});
- nav.innerHTML=[['play','Play'],['loadout','Loadout'],['shop','Shop'],['options','Options'],['codes','Codes']].map(([k,n])=>`<button class='tab' data-t='${k}'>${n}</button>`).join('')+"<button class='tab account-tab' id='accountOpen'>Account</button><span id='navcr'></span>";
+ nav.innerHTML=[['play','Play'],['loadout','Loadout'],['shop','Shop'],['options','Options'],['codes','Codes'],['rewards','Rewards']].map(([k,n])=>`<button class='tab' data-t='${k}'>${n}</button>`).join('')+"<button class='tab account-tab' id='accountOpen'>Account</button><span id='navcr'></span>";
  window.showTab=k=>{bx.forEach(b=>b.style.display=b.dataset.tab==k?'':'none');nav.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t==k));$('pay').style.display=k=='play'?'':'none'};
  {const ob=bx.find(b=>b.dataset.tab=='options');ob.insertAdjacentHTML('beforeend',"<label style='font-size:13px;color:var(--mut);display:block;margin-top:10px'>Brightness<input type='range' id='bri' min='0.45' max='1.05' step='0.025' value='0.72'></label>");$('bri').oninput=e=>{R.toneMappingExposure=+e.target.value}}
  $('bl').insertAdjacentHTML('afterbegin',"<div id='hpn'></div>");document.body.insertAdjacentHTML('beforeend',"<div id='fstat' class='hud'></div>");
  nav.querySelectorAll('.tab[data-t]').forEach(t=>t.onclick=()=>{showTab(t.dataset.t);if(t.dataset.t==='options')ffBuildKeybindSettings()});$('accountOpen').onclick=()=>ffOpenAccount();showTab('play')})();
 $('weaponCodeRedeem').onclick=redeemFlagfallCode;$('weaponCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();redeemFlagfallCode()}});
-rollLobby();menu();preview();bindMobileControls();requestAnimationFrame(loop);window.ffLoading.ready();
+rollLobby();menu();preview();bindMobileControls();ffInitPlaytimeRewards();requestAnimationFrame(loop);window.ffLoading.ready();
 </script></body></html>
