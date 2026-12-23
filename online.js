@@ -1,6 +1,6 @@
 // Shared exploration rooms and public player standings.
 // Match results remain local until a trusted match server is available.
-let ffRoom=null,ffOnlineBusy=false,ffRoomChannel=null,ffRoomName='',ffRoomPeers=new Map(),ffRoomAvatars=new Map(),ffRoomSend=0;
+let ffRoom=null,ffOnlineBusy=false,ffRoomChannel=null,ffRoomName='',ffRoomPeers=new Map(),ffRoomAvatars=new Map(),ffRoomSend=0,ffRoomConnected=false,ffLeaderboardRequest=0;
 const ffOnlineEl=id=>document.getElementById(id);
 function ffOnlineStatus(message){ffOnlineEl('ffOnlineStatus').textContent=message}
 function ffOnlinePeerCount(){return Math.max(0,ffRoomPeers.size)}
@@ -29,7 +29,10 @@ function ffRefreshRoomPeers(){
  const next=new Map();
  if(ffRoomChannel)for(const entries of Object.values(ffRoomChannel.presenceState()))for(const p of entries){
   if(typeof p.user_id==='string'&&p.user_id!==ffRoom?.userId&&typeof p.name==='string')
-   next.set(p.user_id,{name:p.name.slice(0,20),pos:ffRoomPeers.get(p.user_id)?.pos||null,seen:Date.now()});
+   {
+    const old=ffRoomPeers.get(p.user_id);
+    next.set(p.user_id,{name:p.name.slice(0,20),pos:old?.pos||null,seen:old?.seen||0});
+   }
  }
  ffRoomPeers=next;
  for(const [id,a] of ffRoomAvatars)if(!next.has(id)){scene.remove(a);disposeTree(a);ffRoomAvatars.delete(id)}
@@ -37,20 +40,28 @@ function ffRefreshRoomPeers(){
 }
 function ffRenderRoom(){
  const signed=!!ffAccountUser,configured=!!ffAccountClient;
- ffOnlineEl('ffOnlineAuth').hidden=signed;
+ ffOnlineEl('ffOnlineAuth').hidden=signed;ffOnlineEl('ffOnlineSignIn').hidden=signed;
  ffOnlineEl('ffOnlineControls').hidden=!signed;
  ffOnlineEl('ffRoomInfo').hidden=!ffRoom;
  ffOnlineEl('ffRoomCode').textContent=ffRoom?.code||'';
  ffOnlineEl('ffRoomCount').textContent=ffRoom?(ffRoomPeers.size+1)+' player(s) connected':'';
  ffOnlineEl('ffOnlineCreate').disabled=!configured||ffOnlineBusy||!!ffRoom;
  ffOnlineEl('ffOnlineJoin').disabled=!configured||ffOnlineBusy||!!ffRoom;
- ffOnlineEl('ffRoomEnter').disabled=!ffRoom||ffOnlineBusy;
+ ffOnlineEl('ffRoomEnter').disabled=!ffRoom||!ffRoomConnected||ffOnlineBusy;
+ ffOnlineEl('ffRoomReconnect').hidden=!ffRoom||ffRoomConnected;
+ ffOnlineEl('ffRoomReconnect').disabled=ffOnlineBusy;
+ const roster=ffOnlineEl('ffRoomRoster');roster.replaceChildren();
+ if(ffRoom){
+  for(const name of [ffRoomName+' (you)',...Array.from(ffRoomPeers.values(),p=>p.name)]){
+   const row=document.createElement('li');row.textContent=name;roster.append(row);
+  }
+ }
  ffOnlineEl('ffNameSave').disabled=!signed||ffOnlineBusy;
  if(!configured)ffOnlineStatus('Cloud setup is required to connect online. Local play remains available.');
 }
 async function ffLoadOnlineName(){
  if(!ffAccountClient||!ffAccountUser)return;
- const id=ffAccountUser.id;
+ const id=ffAccountUser.id;if(ffRoom?.userId!==id)ffRoomName='';
  try{const {data,error}=await ffAccountClient.rpc('ff_get_display_name');
   if(!error&&ffAccountUser?.id===id){ffRoomName=data||'';ffOnlineEl('ffPublicName').value=ffRoomName}
  }catch(e){}
@@ -65,11 +76,13 @@ async function ffSaveOnlineName(){
  if(!/^[A-Za-z0-9_ -]{3,20}$/.test(name)){ffOnlineStatus('Use 3–20 letters, numbers, spaces, hyphens or underscores.');return false}
  const {data,error}=await ffAccountClient.rpc('ff_set_display_name',{p_name:name});
  if(error){ffOnlineStatus('Could not save your public name. Check the cloud setup.');return false}
- ffRoomName=data;ffOnlineStatus('Public name saved. Your name can appear on the leaderboard.');
+ ffRoomName=data;
+ if(ffRoomConnected&&ffRoomChannel)await ffRoomChannel.track({user_id:ffAccountUser.id,name:ffRoomName});
+ ffRenderRoom();ffOnlineStatus('Public name saved. Your name can appear on the leaderboard.');
  ffLoadLeaderboard();return true;
 }
 async function ffOnlineLeave(){
- const channel=ffRoomChannel;ffRoomChannel=null;ffRoom=null;ffRoomPeers.clear();ffClearOnlineAvatars();
+ const channel=ffRoomChannel;ffRoomChannel=null;ffRoom=null;ffRoomConnected=false;ffRoomSend=0;ffRoomPeers.clear();ffClearOnlineAvatars();
  if(channel&&ffAccountClient)try{await ffAccountClient.removeChannel(channel)}catch(e){}
  ffRenderRoom();
 }
@@ -88,11 +101,25 @@ async function ffConnectRoom(room){
  });
  await new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>reject(Error('Connection timed out')),15000);
+  let settled=false;
   ch.subscribe(async status=>{
    if(status==='SUBSCRIBED'){
-    const result=await ch.track({user_id:id,name:ffRoomName});
-    clearTimeout(timer);if(result==='ok')resolve();else reject(Error('Presence could not be published'));
-   }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){clearTimeout(timer);reject(Error('Room connection failed'))}
+    try{
+     const result=await ch.track({user_id:id,name:ffRoomName});
+     if(ffRoomChannel!==ch)return;
+     clearTimeout(timer);
+     if(result==='ok'){ffRoomConnected=true;settled=true;resolve();ffRenderRoom();ffOnlineStatus('Connected to the shared room.')}
+     else if(!settled){settled=true;reject(Error('Presence could not be published'))}
+    }catch(e){clearTimeout(timer);if(!settled){settled=true;reject(e)}}
+   }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+    if(ffRoomChannel!==ch)return;
+    ffRoomConnected=false;clearTimeout(timer);ffClearOnlineAvatars();ffRenderRoom();
+    if(!settled){settled=true;reject(Error('Room connection failed'))}
+    else{
+     ffOnlineStatus('Connection lost. Reconnecting automatically, or use Reconnect.');
+     if(state==='play'&&sel.mode==='online')ban('Online connection lost. Return to the menu to reconnect.');
+    }
+   }
   });
  });
  ffRefreshRoomPeers();
@@ -116,30 +143,32 @@ async function ffRoomAction(create){
  finally{ffOnlineBusy=false;ffRenderRoom()}
 }
 function ffOnlineStart(){
- if(!ffRoom||!ffRoomChannel||!ffAccountUser)return;
+ if(!ffRoom||!ffRoomChannel||!ffRoomConnected||!ffAccountUser)return;
  ffOnlineEl('ffOnlineDialog').close();sel.mode='online';sel.team='ffa0';sel.map=ffRoom.map;
  window.ffLoading.runMatch(()=>{try{start()}catch(e){toMenu();ffOpenOnline();ffOnlineStatus('The arena could not start.');console.error(e)}});
 }
 function ffOnlineTick(dt){
- if(!ffRoom||!ffRoomChannel||!P)return;
+ if(!ffRoom||!ffRoomChannel||!ffRoomConnected||!P)return;
  if(ffAccountUser?.id!==ffRoom.userId){ffOnlineLeave();toMenu();return}
  ffRoomSend-=dt;
  if(ffRoomSend<=0){ffRoomSend=.2;
   ffRoomChannel.send({type:'broadcast',event:'position',payload:{id:ffRoom.userId,x:P.pos.x,y:P.pos.y,z:P.pos.z,yaw}}).catch(()=>{});
  }
  for(const [id,p] of ffRoomPeers){
-  if(!p.pos||Date.now()-p.seen>10000)continue;
+  if(!p.pos||Date.now()-p.seen>10000){
+   const old=ffRoomAvatars.get(id);if(old)old.visible=false;continue;
+  }
   let a=ffRoomAvatars.get(id);
   if(!a){a=ffOnlineAvatar(p.name);a.position.set(p.pos.x,p.pos.y,p.pos.z);scene.add(a);ffRoomAvatars.set(id,a)}
-  a.position.lerp(V(p.pos.x,p.pos.y,p.pos.z),Math.min(1,dt*10));
+  a.visible=true;a.position.lerp(V(p.pos.x,p.pos.y,p.pos.z),Math.min(1,dt*10));
   const diff=Math.atan2(Math.sin(p.pos.yaw-a.rotation.y),Math.cos(p.pos.yaw-a.rotation.y));a.rotation.y+=diff*Math.min(1,dt*10);
  }
 }
 async function ffLoadLeaderboard(){
- const root=ffOnlineEl('ffLeaderboardRows');if(!root)return;
+ const root=ffOnlineEl('ffLeaderboardRows');if(!root)return;const request=++ffLeaderboardRequest;
  if(!ffAccountClient){root.textContent='Connect cloud accounts to enable the leaderboard.';return}
  try{
-  const {data,error}=await ffAccountClient.rpc('ff_leaderboard');if(error)throw error;
+  const {data,error}=await ffAccountClient.rpc('ff_leaderboard');if(request!==ffLeaderboardRequest)return;if(error)throw error;
   root.replaceChildren();
   for(const [key,title] of [['kills','Most kills'],['deaths','Most deaths'],['wins','Most wins']]){
    const col=document.createElement('section'),h=document.createElement('h4');h.textContent=title;col.append(h);
@@ -149,7 +178,7 @@ async function ffLoadLeaderboard(){
     name.textContent=(i+1)+'. '+r.display_name;value.textContent=String(r[key]);row.append(name,value);col.append(row)});
    root.append(col);
   }
- }catch(e){root.textContent='Leaderboard unavailable. Check the cloud setup.'}
+ }catch(e){if(request===ffLeaderboardRequest)root.textContent='Leaderboard unavailable. Check the cloud setup.'}
 }
 function ffOpenDiscord(){
  const value=window.FF_ACCOUNT_CONFIG?.discordInviteUrl||'';
@@ -163,6 +192,18 @@ function ffOpenDiscord(){
 }
 ffOnlineEl('ffOnlineOpen').onclick=ffOpenOnline;
 ffOnlineEl('ffOnlineClose').onclick=()=>ffOnlineEl('ffOnlineDialog').close();
+ffOnlineEl('ffRoomReconnect').onclick=async()=>{
+ if(!ffRoom||ffOnlineBusy)return;
+ const room={room_code:ffRoom.code,map_id:ffRoom.map};ffOnlineBusy=true;ffRenderRoom();
+ try{await ffConnectRoom(room)}catch(e){await ffOnlineLeave();ffOnlineStatus('Reconnect failed. Join the room again.')}
+ finally{ffOnlineBusy=false;ffRenderRoom()}
+};
+ffOnlineEl('ffRoomCopy').onclick=async()=>{
+ if(!ffRoom)return;
+ try{await navigator.clipboard.writeText(ffRoom.code);ffOnlineStatus('Room code copied.')}
+ catch(e){const field=ffOnlineEl('ffRoomCode');field.focus();const range=document.createRange();range.selectNodeContents(field);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);ffOnlineStatus('Select and copy the room code.')}
+};
+ffOnlineEl('ffOnlineSignIn').onclick=()=>{ffOnlineEl('ffOnlineDialog').close();ffOpenAccount();ffSetAuthMode('signin')};
 ffOnlineEl('ffOnlineAuth').onclick=()=>{ffOnlineEl('ffOnlineDialog').close();ffOpenAccount();ffSetAuthMode('signup')};
 ffOnlineEl('ffNameSave').onclick=()=>ffSaveOnlineName().catch(()=>ffOnlineStatus('Could not save your name.'));
 ffOnlineEl('ffOnlineCreate').onclick=()=>ffRoomAction(true);
@@ -173,4 +214,9 @@ ffOnlineEl('ffDiscordOpen').onclick=ffOpenDiscord;
 ffOnlineEl('ffDiscordClose').onclick=()=>ffOnlineEl('ffDiscordDialog').close();
 ffOnlineEl('ffLeaderboardRefresh').onclick=ffLoadLeaderboard;
 for(const d of document.querySelectorAll('.ff-social-dialog'))d.addEventListener('keydown',e=>e.stopPropagation());
+window.ffOnlineAccountChanged=()=>{
+ if(ffRoom&&ffAccountUser?.id!==ffRoom.userId){ffOnlineLeave();if(state==='play'&&sel.mode==='online')toMenu()}
+ if(!ffAccountUser){ffRoomName='';ffOnlineEl('ffPublicName').value=''}
+ ffRenderRoom();
+};
 ffLoadLeaderboard();setInterval(()=>{if(state==='menu')ffLoadLeaderboard();if(ffRoom&&ffAccountUser?.id!==ffRoom.userId)ffOnlineLeave()},90000);
