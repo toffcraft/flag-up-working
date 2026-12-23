@@ -566,6 +566,31 @@ html,body{height:100%;min-height:100%;overflow:hidden!important}
 <style>
 
 
+
+/* Menu layout and account dialog */
+#menu{scrollbar-gutter:stable;overscroll-behavior:contain}
+#nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;align-items:center;gap:6px}
+#nav .tab{flex:0 0 auto;border-radius:9px;transition:background .18s,color .18s,box-shadow .18s}
+#nav .tab.on{background:linear-gradient(135deg,#214563,#173047);color:#e9faff;box-shadow:inset 0 0 0 1px #6dcce277}
+#nav button:focus-visible,.ff-account-card button:focus-visible,.ff-account-card input:focus-visible{outline:2px solid #8ceaff;outline-offset:3px}
+.command-grid .box{min-width:0;overflow-wrap:anywhere}
+#skins .opt{border-radius:12px;background:linear-gradient(145deg,#18283c,#101a2a);border:1px solid #60789566;box-shadow:inset 0 1px #ffffff0c}
+#skins .opt.on{border-color:#7bdef0;box-shadow:0 0 15px #50d8ff30}
+#skins .sw{border-radius:50%;box-shadow:inset 0 2px 4px #ffffff4d,0 2px 7px #0007}
+.ff-account-modal [hidden]{display:none!important}
+.ff-account-card{max-height:min(92vh,780px);overflow-y:auto}
+.ff-auth-tabs,.ff-auth-links{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.ff-auth-tabs button,.ff-auth-links button{border:1px solid #55708a;border-radius:8px;background:#14273a;color:#cce8fa;padding:8px 12px;cursor:pointer;font:inherit}
+.ff-auth-tabs button.on{background:#234963;border-color:#72d6f5;color:#fff}
+.ff-auth-links button{border-color:transparent;background:transparent;color:#91def7;font-size:13px;padding:5px 0;margin-right:12px}
+#accountSubmit{width:100%;margin-top:10px}
+.ff-account-card h2{text-transform:none}
+@media(max-width:680px){
+ #menu{padding:12px}
+ #nav{margin:12px 0;padding:6px}
+ #nav .tab{padding:9px 12px}
+ .ff-account-card{padding:16px}
+}
 #ffPlaytimeCard .ff-time-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0}
 #ffPlaytimeCard .ff-time-total{font-size:25px;font-weight:850;color:#b7edff;font-variant-numeric:tabular-nums}
 #ffPlaytimeCard .ff-time-track{height:8px;border-radius:9px;background:#26394c;overflow:hidden}
@@ -583,13 +608,16 @@ html,body{height:100%;min-height:100%;overflow:hidden!important}
 #ffPlaytimeToast[hidden]{display:none!important}
 #ffPotatoToggle[aria-pressed="true"]{border-color:#6ce2af;color:#a3ffcf;background:#16382d}
 #ffPotatoHint{font-size:12px;color:#a8bed0;line-height:1.45;margin:6px 0 12px}
-#ffPotatoTip{position:fixed;right:18px;bottom:96px;z-index:1500;max-width:min(340px,calc(100vw - 36px));padding:15px 16px;border:1px solid #6097b8;border-radius:12px;background:#101f30f5;color:#e6f5ff;box-shadow:0 8px 28px #0008;font:13px/1.45 system-ui,sans-serif}
+
+#ffPotatoTip{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:#060c18b8;backdrop-filter:blur(5px);color:#e6f5ff;font:14px/1.5 system-ui,sans-serif}
 #ffPotatoTip[hidden]{display:none!important}
-#ffPotatoTip strong{display:block;font-size:15px;color:#90e6ff;margin-bottom:4px}
-#ffPotatoTip .ff-potato-actions{display:flex;gap:8px;margin-top:10px}
-#ffPotatoTip button{font:inherit;font-weight:700;padding:6px 12px;border:1px solid #5486a6;border-radius:6px;background:#17364d;color:#dff7ff;cursor:pointer}
-#ffPotatoTip button:last-child{background:transparent;border-color:#496171}
-@media(max-width:600px){#ffPotatoTip{bottom:72px}}
+#ffPotatoTip .ff-potato-card{width:min(430px,100%);padding:24px;border:1px solid #6097b8;border-radius:17px;background:linear-gradient(150deg,#19344b,#101c2c 72%);box-shadow:0 22px 70px #000a}
+#ffPotatoTip small{color:#83dbf8;letter-spacing:.14em;font-weight:800;font-size:10px}
+#ffPotatoTip strong{display:block;font-size:23px;line-height:1.2;color:#f0faff;margin:8px 0}
+#ffPotatoTip .ff-potato-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+#ffPotatoTip button{font:700 13px system-ui,sans-serif;padding:10px 14px;border:1px solid #68cdec;border-radius:8px;background:#79ddf8;color:#102234;cursor:pointer}
+#ffPotatoTip button:last-child{background:#182b3e;color:#d6e8f5;border-color:#516d83}
+#ffPotatoTip button:focus-visible{outline:2px solid white;outline-offset:3px}
 #ffLoad{position:fixed;inset:0;z-index:99999;overflow:hidden;display:grid;place-items:center;background:#080e1b;color:#edf7ff;font-family:system-ui,-apple-system,sans-serif;opacity:1;transition:opacity .28s ease}
 #ffLoad[hidden]{display:none!important}
 #ffLoad .ff-load-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -819,32 +847,253 @@ let save={xp:0,kills:0,caps:0,wins:0,matches:0,cr:0,playSeconds:0,playClaimed:0,
 try{Object.assign(save,JSON.parse(localStorage.getItem('ff_save')||'{}'))}catch(e){}
 let ffAccountClient=null,ffAccountUser=null,ffCloudTimer=null,ffAccountPanel=null,ffAccountNotice='',ffCloudStamp='';
 const persist=()=>{try{localStorage.setItem('ff_save',JSON.stringify(save));localStorage.setItem('ff_save_updated',new Date().toISOString())}catch(e){}ffQueueCloudSave()};
-function ffAccountConfigured(){const c=window.FF_ACCOUNT_CONFIG||{};return !!(c.supabaseUrl&&(c.supabasePublishableKey||c.supabaseAnonKey)&&window.supabase&&window.supabase.createClient)}
-function ffInitAccount(){if(!ffAccountConfigured())return;try{const c=window.FF_ACCOUNT_CONFIG;ffAccountClient=window.supabase.createClient(c.supabaseUrl,c.supabasePublishableKey||c.supabaseAnonKey);ffAccountClient.auth.onAuthStateChange((event,session)=>{ffAccountUser=session&&session.user||null;ffAccountNotice=ffAccountUser?'Signed in as '+(ffAccountUser.email||'pilot'):'You are signed out.';ffRenderAccount();if(ffAccountUser)setTimeout(ffReadCloudMeta,0)});ffAccountClient.auth.getSession().then(({data,error})=>{if(error)throw error;ffAccountUser=data.session&&data.session.user||null;ffRenderAccount();if(ffAccountUser)ffReadCloudMeta()}).catch(e=>{ffAccountNotice='Account connection error: '+e.message;ffRenderAccount()})}catch(e){ffAccountNotice='Account setup error: '+e.message}}
-function ffAccountMessage(t){ffAccountNotice=t;const el=document.getElementById('accountStatus');if(el)el.textContent=t}
-function ffAccountMarkup(){if(ffAccountPanel)return;ffAccountPanel=document.createElement('div');ffAccountPanel.id='accountModal';ffAccountPanel.className='ff-account-modal';ffAccountPanel.innerHTML=`<section class="ff-account-card" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
- <header><div><small>FLAGFALL // PLAYER IDENTITY</small><h2 id="accountTitle">PILOT ACCOUNT</h2></div><button type="button" id="accountClose" aria-label="Close account panel">×</button></header>
- <p class="ff-account-intro">Create an account to back up your progress and load it on another device.</p><div id="accountStatus" class="ff-account-status" aria-live="polite"></div>
- <div id="accountSetup" class="ff-account-setup" hidden><b>CLOUD ACCOUNTS NEED SETUP</b><p>Progress already saves on this browser. To activate secure accounts, connect a Supabase project using its project URL and publishable key in <code>account-config.js</code>, add your GitHub Pages URL to Supabase Auth redirect URLs, then run <code>supabase/schema.sql</code> in its SQL editor. Never put a service-role key in this website.</p><p>The email and password form is shown below but will unlock once you add your Supabase project URL and public publishable key to account-config.js. The website never stores passwords itself; Supabase Auth handles them.</p></div>
- <div id="accountForm" class="ff-account-form" hidden><label>EMAIL ADDRESS<input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254"></label><label>PASSWORD<input id="accountPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters" minlength="8" maxlength="128"></label><div class="ff-account-actions"><button type="button" id="accountCreate">CREATE ACCOUNT</button><button type="button" id="accountLogin">SIGN IN</button></div><small>New accounts may need to confirm their email before signing in.</small></div>
- <div id="accountSignedIn" hidden><div class="ff-account-user"><span class="ff-account-avatar">FF</span><div><small>SIGNED IN AS</small><b id="accountUserEmail"></b><small id="accountCloudTime">Checking cloud save…</small></div></div><div class="ff-account-actions"><button type="button" id="accountUpload">UPLOAD THIS DEVICE</button><button type="button" id="accountRestore">RESTORE CLOUD SAVE</button><button type="button" id="accountSignOut" class="secondary">SIGN OUT</button></div><small>Upload replaces your cloud save. Restore replaces this device's local progress.</small></div>
- <footer><span>LOCAL SAVE IS ALWAYS ENABLED</span><button type="button" id="accountDone">DONE</button></footer></section>`;document.body.appendChild(ffAccountPanel);
- document.getElementById('accountClose').onclick=()=>ffCloseAccount();document.getElementById('accountDone').onclick=()=>ffCloseAccount();ffAccountPanel.addEventListener('click',e=>{if(e.target===ffAccountPanel)ffCloseAccount()});
- document.getElementById('accountCreate').onclick=ffCreateAccount;document.getElementById('accountLogin').onclick=ffSignIn;document.getElementById('accountSignOut').onclick=ffSignOut;document.getElementById('accountUpload').onclick=()=>ffUploadCloud(false);document.getElementById('accountRestore').onclick=ffRestoreCloud;ffRenderAccount()}
-function ffOpenAccount(){ffAccountMarkup();ffAccountPanel.classList.add('open');const b=document.getElementById('accountOpen');if(b)b.classList.add('on');ffRenderAccount()}
-function ffCloseAccount(){if(ffAccountPanel)ffAccountPanel.classList.remove('open');const b=document.getElementById('accountOpen');if(b)b.classList.remove('on')}
-function ffRenderAccount(){if(!ffAccountPanel)return;const ready=!!ffAccountClient,user=!!ffAccountUser;document.getElementById('accountSetup').hidden=ready;const form=document.getElementById('accountForm');form.hidden=user;form.querySelectorAll('input,button').forEach(el=>{el.disabled=!ready});document.getElementById('accountSignedIn').hidden=!user;document.getElementById('accountUserEmail').textContent=ffAccountUser&&ffAccountUser.email||'Signed-in pilot';document.getElementById('accountCloudTime').textContent=ffCloudStamp||'No cloud save found yet';document.getElementById('accountStatus').textContent=ffAccountNotice||(ready?'Sign in or create an account.':'Local progress is being saved on this device.')}
-function ffQueueCloudSave(){if(!ffAccountClient||!ffAccountUser)return;clearTimeout(ffCloudTimer);ffCloudTimer=setTimeout(()=>ffUploadCloud(true),2200)}
-function ffPackSave(){const owned=Array.isArray(save.own)?save.own.filter(k=>SK[k]):['default'];return{xp:Math.max(0,Number(save.xp)||0),kills:Math.max(0,Number(save.kills)||0),caps:Math.max(0,Number(save.caps)||0),wins:Math.max(0,Number(save.wins)||0),matches:Math.max(0,Number(save.matches)||0),cr:Math.max(0,Number(save.cr)||0),own:owned.length?owned:['default'],skin:SK[save.skin]?save.skin:'default',allWeapons:!!save.allWeapons,playSeconds:ffPlaySeconds(),playClaimed:ffClaimedCount()}}
-async function ffCreateAccount(){if(!ffAccountClient){ffAccountMessage('Cloud account setup is not configured yet.');return}const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value;if(!email||password.length<8){ffAccountMessage('Enter a valid email and a password with at least 8 characters.');return}ffAccountMessage('Creating your account…');const redirectTo=window.location.origin+window.location.pathname;const{data,error}=await ffAccountClient.auth.signUp({email,password,options:{emailRedirectTo:redirectTo}});if(error){ffAccountMessage(error.message);return}if(data.session){ffAccountUser=data.user;ffAccountMessage('Account created. Your local save can now be uploaded.');ffRenderAccount()}else ffAccountMessage('Account request sent. Check your email to confirm, then sign in.')}
-async function ffSignIn(){if(!ffAccountClient){ffAccountMessage('Cloud account setup is not configured yet.');return}const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value;if(!email||!password){ffAccountMessage('Enter your email and password.');return}ffAccountMessage('Signing in…');const{data,error}=await ffAccountClient.auth.signInWithPassword({email,password});if(error){ffAccountMessage(error.message);return}ffAccountUser=data.user;ffRenderAccount();await ffReadCloudMeta()}
-async function ffSignOut(){if(!ffAccountClient)return;const{error}=await ffAccountClient.auth.signOut();if(error){ffAccountMessage(error.message);return}ffAccountUser=null;ffCloudStamp='';ffAccountMessage('Signed out. Local progress remains on this device.');ffRenderAccount()}
-async function ffReadCloudMeta(){if(!ffAccountClient||!ffAccountUser)return;ffAccountMessage('Checking your cloud save…');const{data,error}=await ffAccountClient.from('player_saves').select('updated_at').eq('user_id',ffAccountUser.id).maybeSingle();if(error){ffCloudStamp='Cloud save table not ready';ffAccountMessage('Account signed in, but the save table is not ready. Run supabase/schema.sql in your project.');ffRenderAccount();return}ffCloudStamp=data?'Cloud save updated '+new Date(data.updated_at).toLocaleString():'No cloud save found yet';ffAccountMessage(data?'Cloud account ready. Choose upload or restore.':'Account ready. Upload this device to create your first cloud save.');ffRenderAccount()}
-async function ffUploadCloud(silent=false){if(!ffAccountClient||!ffAccountUser)return;clearTimeout(ffCloudTimer);if(!silent)ffAccountMessage('Uploading your progress…');const now=new Date().toISOString(),row={user_id:ffAccountUser.id,save_data:ffPackSave(),updated_at:now};const{error}=await ffAccountClient.from('player_saves').upsert(row,{onConflict:'user_id'});if(error){ffAccountMessage('Cloud save failed: '+error.message+' — check the Supabase table and policies.');return}ffCloudStamp='Cloud save updated '+new Date(now).toLocaleString();ffAccountMessage('Cloud save uploaded successfully.');ffRenderAccount()}
-async function ffRestoreCloud(){if(!ffAccountClient||!ffAccountUser)return;ffAccountMessage('Loading your cloud save…');const{data,error}=await ffAccountClient.from('player_saves').select('save_data,updated_at').eq('user_id',ffAccountUser.id).maybeSingle();if(error){ffAccountMessage('Could not load cloud save: '+error.message);return}if(!data){ffAccountMessage('There is no cloud save yet. Upload this device first.');return}const d=data.save_data||{};save.xp=Math.max(0,Number(d.xp)||0);save.kills=Math.max(0,Number(d.kills)||0);save.caps=Math.max(0,Number(d.caps)||0);save.wins=Math.max(0,Number(d.wins)||0);save.matches=Math.max(0,Number(d.matches)||0);save.cr=Math.max(0,Number(d.cr)||0);save.own=Array.isArray(d.own)?d.own.filter(k=>SK[k]):['default'];if(!save.own.includes('default'))save.own.unshift('default');save.skin=SK[d.skin]?d.skin:'default';save.allWeapons=!!d.allWeapons;
- if(Number.isFinite(Number(d.playSeconds))&&d.playSeconds!=null)save.playSeconds=Math.max(0,Number(d.playSeconds));
- if(Number.isFinite(Number(d.playClaimed))&&d.playClaimed!=null)save.playClaimed=Math.max(0,Math.floor(Number(d.playClaimed)));
- save.playClaimed=ffClaimedCount();ffRenderPlaytimeRewards();localStorage.setItem('ff_save',JSON.stringify(save));localStorage.setItem('ff_save_updated',data.updated_at);ffCloudStamp='Cloud save restored from '+new Date(data.updated_at).toLocaleString();menu();ffAccountMessage('Cloud progress restored on this device.');ffRenderAccount()}
+
+let ffCloudReady=false,ffCloudOperation=false,ffAccountBusy=false,ffAuthMode='signin',ffRecovery=false;
+function ffAccountConfigured(){
+ const c=window.FF_ACCOUNT_CONFIG||{},key=c.supabasePublishableKey||c.supabaseAnonKey||'';
+ try{
+  const u=new URL(c.supabaseUrl);
+  if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))return false;
+  let publicKey=key.startsWith('sb_publishable_');
+  if(key.split('.').length===3){
+   const payload=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+   publicKey=payload.role==='anon';
+  }
+  return !!(publicKey&&window.supabase&&window.supabase.createClient);
+ }catch(e){return false}
+}
+function ffAccountRedirect(){return location.origin+location.pathname}
+function ffAccountMessage(t){ffAccountNotice=t;const el=$('accountStatus');if(el)el.textContent=t}
+function ffInitAccount(){
+ if(!ffAccountConfigured())return;
+ try{
+  const c=window.FF_ACCOUNT_CONFIG;
+  ffAccountClient=window.supabase.createClient(c.supabaseUrl,c.supabasePublishableKey||c.supabaseAnonKey);
+  ffAccountClient.auth.onAuthStateChange((event,session)=>{
+   const old=ffAccountUser&&ffAccountUser.id;
+   ffAccountUser=session&&session.user||null;
+   if(old!==(ffAccountUser&&ffAccountUser.id))ffCloudReady=false;
+   if(event==='PASSWORD_RECOVERY'){
+    ffRecovery=true;ffAuthMode='recovery';
+    setTimeout(()=>{ffOpenAccount();ffAccountMessage('Choose a new password for your account.')},0);
+   }else if(event==='SIGNED_OUT'){ffCloudReady=false;ffRecovery=false;ffAuthMode='signin'}
+   ffRenderAccount();
+   if(ffAccountUser&&event!=='PASSWORD_RECOVERY')setTimeout(ffReadCloudMeta,0);
+  });
+ }catch(e){ffAccountMessage('Account setup could not be initialized.')}
+}
+function ffAccountMarkup(){
+ if(ffAccountPanel)return;
+ ffAccountPanel=document.createElement('div');ffAccountPanel.id='accountModal';ffAccountPanel.className='ff-account-modal';
+ ffAccountPanel.innerHTML='<section class="ff-account-card" role="dialog" aria-modal="true" aria-labelledby="accountTitle">'+
+ '<header><div><small>FLAGFALL · PLAYER ACCOUNT</small><h2 id="accountTitle">Player account</h2></div><button type="button" id="accountClose" aria-label="Close account panel">×</button></header>'+
+ '<p class="ff-account-intro">Sign in to keep your progress available across devices.</p>'+
+ '<div class="ff-auth-tabs" id="accountTabs"><button type="button" data-auth="signin">Sign in</button><button type="button" data-auth="signup">Create account</button></div>'+
+ '<div id="accountStatus" class="ff-account-status" role="status" aria-live="polite"></div>'+
+ '<div id="accountSetup" class="ff-account-setup" hidden><b>Cloud accounts are unavailable</b><p>Local progress still saves on this device. The site owner needs to configure the Supabase project and public key to enable accounts.</p></div>'+
+ '<form id="accountForm" class="ff-account-form" novalidate>'+
+ '<label id="accountEmailLabel">EMAIL ADDRESS<input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required></label>'+
+ '<label id="accountPasswordLabel">PASSWORD<input id="accountPassword" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>'+
+ '<label id="accountConfirmLabel" hidden>CONFIRM PASSWORD<input id="accountConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128"></label>'+
+ '<button type="submit" id="accountSubmit">Sign in</button>'+
+ '<div class="ff-auth-links"><button type="button" id="accountForgot">Forgot password?</button><button type="button" id="accountResend" hidden>Resend confirmation</button><button type="button" id="accountBack" hidden>Back to sign in</button></div></form>'+
+ '<div id="accountSignedIn" hidden><div class="ff-account-user"><span class="ff-account-avatar">FF</span><div><small>SIGNED IN AS</small><b id="accountUserEmail"></b><small id="accountCloudTime"></small></div></div>'+
+ '<div class="ff-account-actions"><button type="button" id="accountUpload">Back up this device</button><button type="button" id="accountRestore">Restore cloud save</button><button type="button" id="accountSignOut" class="secondary">Sign out</button></div>'+
+ '<small>Backup replaces the cloud save. Restore replaces local progress.</small></div>'+
+ '<footer><span>LOCAL SAVE ENABLED</span><button type="button" id="accountDone">Done</button></footer></section>';
+ document.body.appendChild(ffAccountPanel);
+ $('accountClose').onclick=$('accountDone').onclick=ffCloseAccount;
+ ffAccountPanel.addEventListener('click',e=>{if(e.target===ffAccountPanel)ffCloseAccount()});
+ ffAccountPanel.querySelectorAll('[data-auth]').forEach(b=>b.onclick=()=>ffSetAuthMode(b.dataset.auth));
+ $('accountForm').onsubmit=e=>{e.preventDefault();ffSubmitAuth()};
+ $('accountForgot').onclick=()=>ffSetAuthMode('reset');
+ $('accountBack').onclick=()=>ffSetAuthMode('signin');
+ $('accountResend').onclick=ffResendConfirmation;
+ $('accountSignOut').onclick=ffSignOut;
+ $('accountUpload').onclick=()=>{if(confirm('Replace your cloud save with this device’s progress?'))ffUploadCloud(false)};
+ $('accountRestore').onclick=()=>{if(confirm('Replace this device’s progress with your cloud save?'))ffRestoreCloud()};
+ ffAccountPanel.addEventListener('keydown',e=>{
+  e.stopPropagation();
+  if(e.key==='Escape'){e.preventDefault();ffCloseAccount();return}
+  if(e.key==='Tab'){
+   const all=[...ffAccountPanel.querySelectorAll('button:not(:disabled),input:not(:disabled)')].filter(x=>x.getClientRects().length);
+   if(!all.length)return;
+   if(e.shiftKey&&document.activeElement===all[0]){e.preventDefault();all.at(-1).focus()}
+   else if(!e.shiftKey&&document.activeElement===all.at(-1)){e.preventDefault();all[0].focus()}
+  }
+ });
+ ffRenderAccount();
+}
+function ffSetAuthMode(mode){
+ ffAuthMode=mode;ffAccountNotice='';ffRenderAccount();
+ if(ffAccountPanel){$('accountPassword').value='';$('accountConfirm').value='';(mode==='recovery'?$('accountPassword'):$('accountEmail')).focus()}
+}
+function ffOpenAccount(){
+ ffAccountMarkup();ffAccountPanel.classList.add('open');
+ const b=$('accountOpen');if(b)b.classList.add('on');ffRenderAccount();
+ const focus=ffRecovery?$('accountPassword'):ffAccountUser?$('accountDone'):$('accountEmail');
+ if(focus&&!focus.disabled)focus.focus();else $('accountClose').focus();
+}
+function ffCloseAccount(){
+ if(!ffAccountPanel)return;
+ ffAccountPanel.classList.remove('open');$('accountPassword').value='';$('accountConfirm').value='';
+ const b=$('accountOpen');if(b){b.classList.remove('on');b.focus()}
+}
+function ffRenderAccount(){
+ if(!ffAccountPanel)return;
+ const ready=!!ffAccountClient,user=!!ffAccountUser,mode=ffAuthMode,recovery=mode==='recovery';
+ $('accountSetup').hidden=ready;$('accountTabs').hidden=user||recovery||!ready;
+ $('accountForm').hidden=user&&!recovery;
+ $('accountSignedIn').hidden=!user||recovery;
+ $('accountEmailLabel').hidden=recovery;$('accountEmail').disabled=!ready||ffAccountBusy||recovery;
+ $('accountPasswordLabel').hidden=mode==='reset';
+ $('accountPassword').disabled=!ready||ffAccountBusy||mode==='reset';
+ $('accountPassword').autocomplete=mode==='signin'?'current-password':'new-password';
+ $('accountConfirmLabel').hidden=mode!=='signup'&&!recovery;
+ $('accountConfirm').disabled=!ready||ffAccountBusy||(mode!=='signup'&&!recovery);
+ $('accountSubmit').textContent=mode==='signup'?'Create account':mode==='reset'?'Send reset email':recovery?'Update password':'Sign in';
+ $('accountSubmit').disabled=!ready||ffAccountBusy;
+ $('accountForgot').hidden=mode!=='signin';$('accountResend').hidden=mode!=='signup';
+ $('accountBack').hidden=mode==='signin'||recovery;
+ ffAccountPanel.querySelectorAll('[data-auth]').forEach(b=>{b.classList.toggle('on',b.dataset.auth===mode);b.setAttribute('aria-pressed',String(b.dataset.auth===mode));b.disabled=ffAccountBusy});
+ $('accountUserEmail').textContent=ffAccountUser&&ffAccountUser.email||'Player';
+ $('accountCloudTime').textContent=ffCloudStamp||'Cloud save not checked';
+ $('accountStatus').textContent=ffAccountNotice||(ready?'Choose sign in or create an account.':'Local progress is saved on this device.');
+}
+async function ffAccountRun(action){
+ if(!ffAccountClient||ffAccountBusy)return;
+ ffAccountBusy=true;ffRenderAccount();
+ try{await action()}catch(e){ffAccountMessage(e&&e.message||'The account request failed. Please try again.')}
+ finally{ffAccountBusy=false;ffRenderAccount()}
+}
+function ffValidEmail(){const el=$('accountEmail');return el&&el.reportValidity()?el.value.trim():null}
+function ffValidPassword(confirmRequired){
+ const p=$('accountPassword'),confirm=$('accountConfirm');
+ if(!p.reportValidity()||p.value.length<8){ffAccountMessage('Use a password with at least 8 characters.');return null}
+ if(confirmRequired&&confirm.value!==p.value){ffAccountMessage('The passwords do not match.');return null}
+ return p.value;
+}
+function ffSubmitAuth(){
+ const mode=ffAuthMode;
+ const email=mode==='recovery'?'':ffValidEmail();if(mode!=='recovery'&&!email)return;
+ const password=mode==='reset'?'':ffValidPassword(mode==='signup'||mode==='recovery');if(password===null)return;
+ ffAccountRun(async()=>{
+  if(mode==='reset'){
+   ffAccountMessage('Sending reset email…');
+   const {error}=await ffAccountClient.auth.resetPasswordForEmail(email,{redirectTo:ffAccountRedirect()});
+   if(error)throw error;
+   ffAccountMessage('If an account exists for that email, a reset link has been sent.');
+  }else if(mode==='recovery'){
+   const {error}=await ffAccountClient.auth.updateUser({password});if(error)throw error;
+   ffRecovery=false;ffAuthMode='signin';$('accountPassword').value='';$('accountConfirm').value='';
+   ffAccountMessage('Password updated. You are signed in.');
+  }else if(mode==='signup'){
+   ffAccountMessage('Creating account…');
+   const {data,error}=await ffAccountClient.auth.signUp({email,password,options:{emailRedirectTo:ffAccountRedirect()}});
+   if(error)throw error;
+   if(data.session){ffAccountUser=data.user;ffAccountMessage('Account created. Choose whether to back up this device.')}
+   else ffAccountMessage('Check your inbox to confirm your email, then sign in.');
+  }else{
+   ffAccountMessage('Signing in…');
+   const {data,error}=await ffAccountClient.auth.signInWithPassword({email,password});if(error)throw error;
+   ffAccountUser=data.user;ffAccountMessage('Signed in. Checking your cloud save…');await ffReadCloudMeta();
+  }
+  if(mode!=='reset'){$('accountPassword').value='';$('accountConfirm').value=''}
+ });
+}
+function ffResendConfirmation(){
+ const email=ffValidEmail();if(!email)return;
+ ffAccountRun(async()=>{
+  const {error}=await ffAccountClient.auth.resend({type:'signup',email,options:{emailRedirectTo:ffAccountRedirect()}});
+  if(error)throw error;ffAccountMessage('If confirmation is pending, another email has been sent.');
+ });
+}
+async function ffSignOut(){
+ await ffAccountRun(async()=>{
+  const {error}=await ffAccountClient.auth.signOut();if(error)throw error;
+  ffAccountUser=null;ffCloudReady=false;ffCloudStamp='';ffRecovery=false;ffAuthMode='signin';
+  clearTimeout(ffCloudTimer);ffAccountMessage('Signed out. Local progress remains on this device.');
+ });
+}
+function ffQueueCloudSave(){
+ if(!ffAccountClient||!ffAccountUser||!ffCloudReady)return;
+ clearTimeout(ffCloudTimer);ffCloudTimer=setTimeout(()=>ffUploadCloud(true),2200);
+}
+function ffPackSave(){
+ const owned=Array.isArray(save.own)?save.own.filter(k=>SK[k]):['default'];
+ return {xp:Math.max(0,Number(save.xp)||0),kills:Math.max(0,Number(save.kills)||0),caps:Math.max(0,Number(save.caps)||0),
+ wins:Math.max(0,Number(save.wins)||0),matches:Math.max(0,Number(save.matches)||0),cr:Math.max(0,Number(save.cr)||0),
+ own:owned.length?owned:['default'],skin:SK[save.skin]?save.skin:'default',allWeapons:!!save.allWeapons,
+ playSeconds:ffPlaySeconds(),playClaimed:ffClaimedCount()};
+}
+function ffMarkCloudLinked(stamp){
+ try{localStorage.setItem('ff_cloud_link',ffAccountUser.id);localStorage.setItem('ff_cloud_stamp',new Date(stamp).toISOString())}catch(e){}
+ ffCloudReady=true;
+}
+async function ffReadCloudMeta(){
+ if(!ffAccountClient||!ffAccountUser)return;
+ const id=ffAccountUser.id;
+ try{
+  const {data,error}=await ffAccountClient.from('player_saves').select('updated_at').eq('user_id',id).maybeSingle();
+  if(!ffAccountUser||ffAccountUser.id!==id)return;
+  if(error)throw error;
+  ffCloudStamp=data?'Cloud backup · '+new Date(data.updated_at).toLocaleString():'No cloud backup yet';
+  let linked=false;
+  try{linked=!!data&&localStorage.getItem('ff_cloud_link')===id&&localStorage.getItem('ff_cloud_stamp')===new Date(data.updated_at).toISOString()}catch(e){}
+  ffCloudReady=linked;
+  ffAccountMessage(linked?'Cloud sync is active.':data?'Choose restore or back up this device to enable sync.':'Back up this device to create your first cloud save.');
+ }catch(e){ffCloudReady=false;ffCloudStamp='Cloud save unavailable';ffAccountMessage('Cloud save could not be checked. Check the Supabase table and policies.')}
+ ffRenderAccount();
+}
+
+async function ffUploadCloud(silent=false){
+ if(!ffAccountClient||!ffAccountUser||ffCloudOperation||silent&&!ffCloudReady)return;
+ clearTimeout(ffCloudTimer);ffCloudOperation=true;
+ const id=ffAccountUser.id,now=new Date().toISOString(),snapshot=ffPackSave();
+ if(!silent)ffAccountMessage('Backing up your progress…');
+ try{
+  let result;
+  if(silent){
+   let stamp=null;try{stamp=localStorage.getItem('ff_cloud_stamp')}catch(e){}
+   if(!stamp){ffCloudReady=false;return}
+   result=await ffAccountClient.from('player_saves')
+    .update({save_data:snapshot,updated_at:now}).eq('user_id',id).eq('updated_at',stamp).select('updated_at').maybeSingle();
+   if(!result.error&&!result.data){
+    ffCloudReady=false;ffAccountMessage('Cloud progress changed on another device. Open Account to choose a backup or restore.');return;
+   }
+  }else{
+   result=await ffAccountClient.from('player_saves').upsert({user_id:id,save_data:snapshot,updated_at:now},{onConflict:'user_id'});
+  }
+  if(result.error)throw result.error;if(!ffAccountUser||ffAccountUser.id!==id)return;
+  ffMarkCloudLinked(now);ffCloudStamp='Cloud backup · '+new Date(now).toLocaleString();
+  if(!silent)ffAccountMessage('Cloud backup saved.');
+ }catch(e){ffCloudReady=false;ffAccountMessage('Backup failed. Check the cloud connection and try again.')}
+ finally{
+  ffCloudOperation=false;ffRenderAccount();
+  if(ffCloudReady&&JSON.stringify(snapshot)!==JSON.stringify(ffPackSave()))ffQueueCloudSave();
+ }
+}
+async function ffRestoreCloud(){
+ if(!ffAccountClient||!ffAccountUser||ffCloudOperation)return;
+ ffCloudOperation=true;clearTimeout(ffCloudTimer);const id=ffAccountUser.id;ffAccountMessage('Restoring your cloud save…');
+ try{
+  const {data,error}=await ffAccountClient.from('player_saves').select('save_data,updated_at').eq('user_id',id).maybeSingle();
+  if(error)throw error;if(!ffAccountUser||ffAccountUser.id!==id)return;
+  if(!data){ffAccountMessage('No cloud backup exists yet.');return}
+  const d=data.save_data||{};
+  for(const k of ['xp','kills','caps','wins','matches','cr'])save[k]=Math.max(0,Number(d[k])||0);
+  save.own=Array.isArray(d.own)?d.own.filter(k=>SK[k]):['default'];
+  if(!save.own.includes('default'))save.own.unshift('default');
+  save.skin=SK[d.skin]?d.skin:'default';save.allWeapons=!!d.allWeapons;
+  if(d.playSeconds!=null&&Number.isFinite(Number(d.playSeconds)))save.playSeconds=Math.max(0,Number(d.playSeconds));
+  if(d.playClaimed!=null&&Number.isFinite(Number(d.playClaimed)))save.playClaimed=Math.max(0,Math.floor(Number(d.playClaimed)));
+  save.playClaimed=ffClaimedCount();ffSavePlaytimeLocal();
+  ffMarkCloudLinked(data.updated_at);ffCloudStamp='Cloud backup · '+new Date(data.updated_at).toLocaleString();
+  ffRenderPlaytimeRewards();menu();ffAccountMessage('Cloud progress restored.');
+ }catch(e){ffAccountMessage('Restore failed. Your local save was left unchanged.')}
+ finally{ffCloudOperation=false;ffRenderAccount()}
+}
+
 ffInitAccount();
 const lv=()=>{let l=1,x=save.xp;while(x>=l*100){x-=l*100;l++}return{l,x,n:l*100}};
 // Display names are shared by the menu, previews, selection messages and HUD.
@@ -1523,7 +1772,7 @@ function sculptureGeometry(index){
  const indices=new Uint16Array(bytes(abstractForms[key][1]));
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
- geo.setIndex(new THREE.BufferAttribute(indices,1));geo.computeVertexNormals();
+ geo.setIndex(new THREE.BufferAttribute(indices,1));geo.computeVertexNormals();geo.userData.flagfallSharedAsset=true;
  sculptureCache.set(key,geo);return geo;
 }
 
@@ -1538,12 +1787,13 @@ function ffGlowMap(){
 }
 function makeVisualSculpture(index,tint){
  const root=new THREE.Group();root.userData.visualSculpture=true;
+ const finish=SK[save.skin]||SK.default;
  const surface=addSurfaceFinish(new THREE.MeshPhysicalMaterial({
-  color:0x18233b,metalness:.72,roughness:.22,clearcoat:1,clearcoatRoughness:.09,
-  emissive:tint,emissiveIntensity:.12,flatShading:true
- }),tint,.45);
+  color:save.skin==='default'?0x18233b:finish.c,metalness:.67,roughness:.24,clearcoat:1,clearcoatRoughness:.08,
+  emissive:tint,emissiveIntensity:.12,flatShading:false
+ }),tint,.36);
  const bright=new THREE.MeshStandardMaterial({color:tint,emissive:tint,emissiveIntensity:1.25,metalness:.5,roughness:.23});
- const coreMat=new THREE.MeshPhysicalMaterial({color:tint,emissive:tint,emissiveIntensity:.45,metalness:.25,roughness:.12,clearcoat:1,flatShading:true});
+ const coreMat=new THREE.MeshPhysicalMaterial({color:tint,emissive:tint,emissiveIntensity:.45,metalness:.25,roughness:.12,clearcoat:1});
  const sculpture=new THREE.Mesh(sculptureGeometry(index),surface);
  sculpture.rotation.set(Math.PI/2,.12*(index%3),index*.37);
  sculpture.scale.setScalar(.19);root.add(sculpture);
@@ -1551,7 +1801,7 @@ function makeVisualSculpture(index,tint){
   new THREE.LineBasicMaterial({color:tint,transparent:true,opacity:.56}));
  edges.rotation.copy(sculpture.rotation);edges.scale.copy(sculpture.scale);root.add(edges);
 
- const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.068,1),coreMat);root.add(core);
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.065,24,16),coreMat);root.add(core);
  const simple=new THREE.Mesh(new THREE.IcosahedronGeometry(.15,0),new THREE.MeshLambertMaterial({color:tint,emissive:tint,emissiveIntensity:.12}));
  simple.scale.set(1,.8,1.35);simple.userData.potatoOnly=true;simple.visible=potatoMode;root.add(simple);
  const orbitGroup=new THREE.Group();root.add(orbitGroup);root.userData.orbitGroup=orbitGroup;
@@ -1574,7 +1824,7 @@ function makeVisualSculpture(index,tint){
   mote.position.set(Math.cos(a)*.15,Math.sin(a)*.09,Math.sin(a)*.2);
   mote.rotation.set(a,a*.7,0);root.add(mote);
  }
- root.position.set(0,.025,-.10);return root;
+ root.userData.skinKey=save.skin;root.position.set(0,.025,-.10);return root;
 }
 
 function animateVisualDecorations(now){
@@ -1603,11 +1853,20 @@ function animateVisualDecorations(now){
 function refreshCosmeticSurfaces(){
  if(!gun)return;
  const now=performance.now();
- if(finishedRoot===gun&&now-finishCheckTime<1000)return;
+ let art=gun.children.find(o=>o.userData.visualSculpture);
+ if(finishedRoot===gun&&art&&art.userData.skinKey===save.skin&&now-finishCheckTime<1000)return;
  finishedRoot=gun;finishCheckTime=now;
  const index=gun.userData.visualIndex||0;
- let art=gun.children.find(o=>o.userData.visualSculpture);
- if(!art){art=makeVisualSculpture(index,finishPalette[index%finishPalette.length]);gun.add(art)}
+ if(art&&art.userData.skinKey!==save.skin){
+  gun.remove(art);art.traverse(o=>{
+   if(o.geometry&&!o.geometry.userData.flagfallSharedAsset)o.geometry.dispose();
+   if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());
+  });art=null;
+ }
+ if(!art){
+  const finish=SK[save.skin]||SK.default,tint=save.skin==='default'?finishPalette[index%finishPalette.length]:finish.a;
+  art=makeVisualSculpture(index,tint);gun.add(art);
+ }
  // Keep the original scene graph available to the game while rendering the new artwork.
  const hide=o=>{if(o===art)return;o.layers.set(31);for(const child of o.children)hide(child)};
  for(const child of gun.children)hide(child);
@@ -2421,20 +2680,52 @@ function setPotatoMode(on){
  potatoLowWindows=0;perfWindow=0;perfFrames=0;perfRecover=0;
  const readout=$('perfReadout');if(readout)readout.textContent='FPS '+Math.round(perfFps)+' · '+(on?'POTATO':Q?'HIGH':'SMOOTH');
 }
+
+let ffPotatoPausedGame=false;
+function ffResumeAfterRecommendation(){
+ if(!ffPotatoPausedGame)return;
+ ffPotatoPausedGame=false;
+ $('pause').style.display='none';state='play';
+ if(!touchMode&&!touchForce){
+  try{
+   const lock=cv.requestPointerLock();
+   if(lock&&lock.catch)lock.catch(()=>{if(state==='play'&&document.pointerLockElement!==cv){state='paused';$('pause').style.display='flex'}});
+  }catch(e){state='paused';$('pause').style.display='flex'}
+ }
+}
+function ffClosePotatoRecommendation(enable){
+ if(potatoTip)potatoTip.hidden=true;
+ if(enable)setPotatoMode(true);
+ ffResumeAfterRecommendation();
+}
 function showPotatoRecommendation(){
- const now=performance.now();if(potatoMode||now-potatoTipLast<120000)return;
+ const now=performance.now();
+ if(potatoMode||state!=='play'||now-potatoTipLast<120000)return;
  potatoTipLast=now;
  if(!potatoTip){
-  potatoTip=document.createElement('div');potatoTip.id='ffPotatoTip';potatoTip.setAttribute('role','status');
-  potatoTip.innerHTML='<strong>Low frame rate detected</strong><span class="ff-potato-message"></span><div class="ff-potato-actions"><button type="button">Enable Potato Mode</button><button type="button">Dismiss</button></div>';
+  potatoTip=document.createElement('div');potatoTip.id='ffPotatoTip';
+  potatoTip.setAttribute('role','dialog');potatoTip.setAttribute('aria-modal','true');
+  potatoTip.setAttribute('aria-labelledby','ffPotatoTitle');potatoTip.setAttribute('aria-describedby','ffPotatoDescription');
+  potatoTip.innerHTML='<section class="ff-potato-card"><small>PERFORMANCE TIP</small><strong id="ffPotatoTitle">We recommend Potato Mode</strong><p id="ffPotatoDescription"></p><div class="ff-potato-actions"><button type="button">Enable Potato Mode</button><button type="button">Keep current settings</button></div></section>';
   document.body.appendChild(potatoTip);
   const buttons=potatoTip.querySelectorAll('button');
-  buttons[0].onclick=()=>{setPotatoMode(true);potatoTip.hidden=true};
-  buttons[1].onclick=()=>{potatoTip.hidden=true};
+  buttons[0].onclick=()=>ffClosePotatoRecommendation(true);
+  buttons[1].onclick=()=>ffClosePotatoRecommendation(false);
+  potatoTip.addEventListener('keydown',e=>{
+   e.stopPropagation();
+   if(e.key==='Escape'){e.preventDefault();ffClosePotatoRecommendation(false)}
+   if(e.key==='Tab'){
+    e.preventDefault();const b=potatoTip.querySelectorAll('button');
+    (document.activeElement===b[0]?b[1]:b[0]).focus();
+   }
+  });
  }
- potatoTip.querySelector('.ff-potato-message').textContent='Your game is running slowly. Enable Potato Mode to reduce visual effects. Press F8 to enable it.';
- potatoTip.hidden=false;
- setTimeout(()=>{if(potatoTip&&performance.now()-potatoTipLast>=14000)potatoTip.hidden=true},14500);
+ potatoTip.querySelector('#ffPotatoDescription').textContent='Your frame rate is staying low (about '+Math.round(perfFps)+' FPS). Potato Mode lowers visual detail and removes decorative particles to help the game run smoother.';
+ ffPotatoPausedGame=true;state='paused';
+ for(const k of Object.keys(keys))keys[k]=false;
+ firing=false;drag=false;$('scope').style.display='none';$('pause').style.display='flex';
+ if(document.pointerLockElement===cv&&document.exitPointerLock)document.exitPointerLock();
+ potatoTip.hidden=false;potatoTip.querySelector('button').focus();
 }
 function adaptPerformance(dt,realDt=dt){
  if(document.hidden||realDt>.5||window.ffLoading.blockingMatch()){perfWindow=0;perfFrames=0;potatoLowWindows=0;return}
@@ -2456,7 +2747,7 @@ function adaptPerformance(dt,realDt=dt){
 
 $('q').onclick=()=>setGraphicsMode(!Q);
 $('ffPotatoToggle').onclick=()=>setPotatoMode(!potatoMode);
-window.addEventListener('keydown',e=>{if(e.code==='F8'&&potatoTip&&!potatoTip.hidden){e.preventDefault();e.stopImmediatePropagation();setPotatoMode(true);potatoTip.hidden=true}},true);
+window.addEventListener('keydown',e=>{if(e.code==='F8'&&potatoTip&&!potatoTip.hidden){e.preventDefault();e.stopImmediatePropagation();ffClosePotatoRecommendation(true)}},true);
 setGraphicsMode(false);$('sens').oninput=e=>{SENS=e.target.value/1000};
 let touchMode=window.matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints||0)>0,touchLookId=null,touchLookX=0,touchLookY=0,moveTouchId=null,moveOrigin=null,touchForce=false;
 function refreshTouchUI(){const el=$('mobileControls');if(el)el.classList.toggle('active',touchMode||touchForce);const b=$('mobileToggle');if(b)b.textContent='Mobile controls: '+(touchForce?'On':touchMode?'Auto · detected':'Off');}
@@ -2884,11 +3175,11 @@ function cosmeticHash(text){
 
 // Short-lived world-space light effects for ability activations.
 let ffWorldBurst=null,ffWorldBurstAt=0;
-const ffBurstShape=new THREE.OctahedronGeometry(1,0);
+const ffBurstShape=new THREE.IcosahedronGeometry(1,1);
 function clearWorldBurst(){
  if(!ffWorldBurst)return;
  const b=ffWorldBurst;scene.remove(b.group);
- b.sparks.material.dispose();
+ b.sparks.material.dispose();b.glow.geometry.dispose();b.glow.material.dispose();b.aura.geometry.dispose();b.aura.material.dispose();
  b.rings.forEach(r=>{r.geometry.dispose();r.material.dispose()});
  ffWorldBurst=null;
 }
@@ -2898,20 +3189,30 @@ function spawnWorldBurst(color,seed,now){
  ffWorldBurstAt=now;clearWorldBurst();
  const random=rng(seed),group=new THREE.Group(),count=Q?88:42;
  group.position.copy(P.pos);group.position.y+=.1;scene.add(group);
- const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
+ const mat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
  const sparks=new THREE.InstancedMesh(ffBurstShape,mat,count);
  sparks.frustumCulled=false;group.add(sparks);
  const particles=Array.from({length:count},(_,i)=>({
   a:random()*Math.PI*2,r:.45+random()*1.5,up:.7+random()*2.8,
   size:.018+random()*.045,phase:random()*Math.PI*2
  }));
+ const baseColor=new THREE.Color(color),white=new THREE.Color(0xffffff);
+ particles.forEach((p,i)=>sparks.setColorAt(i,baseColor.clone().lerp(white,(i%5)*.10)));
+ if(sparks.instanceColor)sparks.instanceColor.needsUpdate=true;
+ const glowGeo=new THREE.BufferGeometry();
+ glowGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(count*3),3));
+ const glow=new THREE.Points(glowGeo,new THREE.PointsMaterial({color,map:ffGlowMap(),size:.26,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));
+ glow.frustumCulled=false;group.add(glow);
+ const aura=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({
+  color,transparent:true,opacity:.09,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false
+ }));group.add(aura);
  const rings=[];
  for(let i=0;i<3;i++){
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.013-i*.002,6,64,Math.PI*(1.4+i*.15)),
    new THREE.MeshBasicMaterial({color:i===0?0xffffff:color,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));
   ring.rotation.x=Math.PI/2;ring.rotation.z=i*1.7;group.add(ring);rings.push(ring);
  }
- ffWorldBurst={group,sparks,particles,rings,start:now,seed,dummy:new THREE.Object3D()};
+ ffWorldBurst={group,sparks,glow,aura,particles,rings,start:now,seed,dummy:new THREE.Object3D()};
 }
 function updateWorldBurst(now){
  if(!ffWorldBurst)return;
@@ -2925,8 +3226,11 @@ function updateWorldBurst(now){
   b.dummy.rotation.set(a+t*4,p.phase,t*5);
   b.dummy.scale.set(p.size*fade,p.size*2.4*fade,p.size*fade);
   b.dummy.updateMatrix();b.sparks.setMatrixAt(i,b.dummy.matrix);
+  b.glow.geometry.attributes.position.setXYZ(i,b.dummy.position.x,b.dummy.position.y,b.dummy.position.z);
  });
- b.sparks.instanceMatrix.needsUpdate=true;
+ b.sparks.instanceMatrix.needsUpdate=true;b.glow.geometry.attributes.position.needsUpdate=true;
+ b.glow.material.opacity=fade*.8;b.aura.scale.setScalar(.4+t*2.3);b.aura.position.y=.55;
+ b.aura.material.opacity=Math.sin(Math.PI*t)*.085;
  b.rings.forEach((r,i)=>{
   const k=Math.max(0,Math.min(1,t*1.35-i*.12));
   r.scale.setScalar(.4+k*(2.8-i*.4));r.position.y=.06+i*.18+k*.3;
@@ -2977,6 +3281,9 @@ function drawCosmeticParticles(now){
   const r=p.radius+t*p.speed*.22;
   const x=w*.5+Math.cos(a)*w*r*1.18,y=h*.5+Math.sin(a)*h*r*1.2;
   const size=p.size*(.6+.4*Math.sin(p.phase+t*8));
+  ctx.globalAlpha=fade*.34;
+  ctx.drawImage(ffGlowMap().image,x-size*5,y-size*5,size*10,size*10);
+  ctx.globalAlpha=1;
   ctx.fillStyle='rgba('+red+','+green+','+blue+','+(fade*.82)+')';
   ctx.strokeStyle=ctx.fillStyle;
   if(mode===1||p.shape===1){
@@ -3415,10 +3722,20 @@ function ffBuildKeybindSettings(){
 (()=>{const nav=$('nav'),T={'Your rank':'play','Join a team':'play','Map':'play','Weapon':'loadout','Skin shop':'shop','Settings':'options','Redeem codes':'codes','Playtime rewards':'rewards'},bx=[...document.querySelectorAll('.grid > .box')];
  bx.forEach(b=>{b.dataset.tab=T[b.querySelector('h3').firstChild.textContent.trim()]||'play'});
  nav.innerHTML=[['play','Play'],['loadout','Loadout'],['shop','Shop'],['options','Options'],['codes','Codes'],['rewards','Rewards']].map(([k,n])=>`<button class='tab' data-t='${k}'>${n}</button>`).join('')+"<button class='tab account-tab' id='accountOpen'>Account</button><span id='navcr'></span>";
- window.showTab=k=>{bx.forEach(b=>b.style.display=b.dataset.tab==k?'':'none');nav.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t==k));$('pay').style.display=k=='play'?'':'none'};
+ nav.setAttribute('role','navigation');nav.setAttribute('aria-label','Game menu');
+ window.showTab=k=>{bx.forEach(b=>b.style.display=b.dataset.tab==k?'':'none');nav.querySelectorAll('.tab').forEach(t=>{
+  const active=t.dataset.t===k;t.classList.toggle('on',active);
+  if(t.dataset.t)t.setAttribute('aria-pressed',String(active));
+ });$('pay').style.display=k=='play'?'':'none'};
  {const ob=bx.find(b=>b.dataset.tab=='options');ob.insertAdjacentHTML('beforeend',"<label style='font-size:13px;color:var(--mut);display:block;margin-top:10px'>Brightness<input type='range' id='bri' min='0.45' max='1.05' step='0.025' value='0.72'></label>");$('bri').oninput=e=>{R.toneMappingExposure=+e.target.value}}
  $('bl').insertAdjacentHTML('afterbegin',"<div id='hpn'></div>");document.body.insertAdjacentHTML('beforeend',"<div id='fstat' class='hud'></div>");
- nav.querySelectorAll('.tab[data-t]').forEach(t=>t.onclick=()=>{showTab(t.dataset.t);if(t.dataset.t==='options')ffBuildKeybindSettings()});$('accountOpen').onclick=()=>ffOpenAccount();showTab('play')})();
+ nav.querySelectorAll('.tab[data-t]').forEach(t=>t.onclick=()=>{showTab(t.dataset.t);if(t.dataset.t==='options')ffBuildKeybindSettings()});
+ nav.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  const tabs=[...nav.querySelectorAll('button')],i=tabs.indexOf(document.activeElement);if(i<0)return;
+  e.preventDefault();const n=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+  tabs[n].focus();
+ });$('accountOpen').onclick=()=>ffOpenAccount();showTab('play')})();
 $('weaponCodeRedeem').onclick=redeemFlagfallCode;$('weaponCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();redeemFlagfallCode()}});
 rollLobby();menu();preview();bindMobileControls();ffInitPlaytimeRewards();requestAnimationFrame(loop);window.ffLoading.ready();
 </script></body></html>
