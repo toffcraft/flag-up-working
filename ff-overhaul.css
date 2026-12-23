@@ -1,0 +1,33 @@
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap');
+:root{--fb:#3aa0ff;--fr:#ff4d5e;--fg:#ffc247;--ink:#0a1020;--line:#ffffff1c}
+#menu{background:radial-gradient(70% 60% at 0 0,#3aa0ff38,transparent 70%),radial-gradient(70% 60% at 100% 0,#ff4d5e30,transparent 70%),linear-gradient(#0a1020f2,#05080ffa)!important}
+#menu h1,#menu h3,#menu .go,#top,#hp,#cd,#ban,.ability-tile b{font-family:'Chakra Petch',system-ui,sans-serif!important}
+#menu .box{background:linear-gradient(160deg,#16213af0,#0c1326f0)!important;border:1px solid var(--line)!important;border-top:3px solid var(--fb)!important;border-radius:14px!important;box-shadow:0 18px 40px #0008,inset 0 1px #ffffff12}
+#menu .box:nth-child(2n){border-top-color:var(--fr)!important}
+#menu .box:nth-child(3n){border-top-color:var(--fg)!important}
+#menu h3{font-size:19px!important;letter-spacing:.02em!important;color:#fff!important}
+#menu .panel-hint{font-size:13px!important;color:#a9b8d4!important}
+#menu .opt{border-radius:9px!important;border:1px solid var(--line)!important;min-height:42px;transition:transform .12s,border-color .12s,background .12s}
+#menu .opt:hover{transform:translateY(-2px);border-color:var(--fb)!important}
+#menu .opt.on{background:linear-gradient(135deg,#1d5fbf,#163b78)!important;border-color:#8cc8ff!important;box-shadow:0 0 0 2px #3aa0ff55,0 8px 22px #3aa0ff40}
+#menu .go{background:linear-gradient(180deg,#ffd76a,#ff9f1c)!important;color:#1b1000!important;border:0!important;border-radius:12px!important;font-size:21px!important;font-weight:700;box-shadow:0 5px 0 #a35c00,0 14px 34px #ff9f1c55;transition:transform .1s,box-shadow .1s}
+#menu .go:hover{filter:brightness(1.08)}
+#menu .go:active{transform:translateY(4px);box-shadow:0 1px 0 #a35c00}
+#menu button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ability-tile{background:linear-gradient(#17233ee6,#090f1fe6)!important;border:1px solid var(--line)!important;border-bottom:3px solid var(--fb)!important;border-radius:12px!important;box-shadow:0 8px 24px #0009}
+.ability-tile kbd{background:#fff!important;color:var(--ink)!important;border-radius:5px!important}
+#top,#hp{text-shadow:0 2px 8px #000}
+#mini{border:2px solid #ffffff55!important;border-radius:14px!important;box-shadow:0 8px 24px #000a}
+@media(prefers-reduced-motion:reduce){#menu .opt,#menu .go{transition:none}}
+/* Layout: centred tab bar, even cards, start button always in reach */
+#menu #nav{position:sticky;top:0;z-index:6;justify-content:center;gap:6px;padding:8px;background:#0a1020f2;border:1px solid var(--line);border-radius:14px}
+#menu #nav .tab{border-radius:9px;font:700 14px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.02em!important}
+#menu #nav .tab.on,#menu[data-page="leaderboard"] #nav [data-t="leaderboard"]{background:#1d5fbf;color:#fff}
+#menu .command-grid{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))!important;align-items:stretch!important;gap:16px!important}
+#menu[data-page="play"] .deploy-dock{position:sticky;bottom:8px;z-index:6;background:#0a1020f5;border-radius:14px}
+/* Leaderboard screen */
+#menu .ff-community-page .ff-leaderboard-rows section{border-radius:14px;border-top:3px solid var(--fg);padding:14px}
+#menu .ff-leaderboard-rows section>div{border-radius:8px;padding:10px;margin-top:4px;font-size:15px}
+#menu .ff-leaderboard-rows section>div:nth-of-type(1){background:#ffc2472e;color:#ffe29a}
+#menu .ff-leaderboard-rows section>div:nth-of-type(2){background:#c9d6ea22}
+#menu .ff-leaderboard-rows section>div:nth-of-type(3){background:#d98a4a26}
