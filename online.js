@@ -168,14 +168,14 @@ async function ffLoadLeaderboard(){
  const root=ffOnlineEl('ffLeaderboardRows');if(!root)return;const request=++ffLeaderboardRequest;
  if(!ffAccountClient){root.textContent='Connect cloud accounts to enable the leaderboard.';return}
  try{
-  const {data,error}=await ffAccountClient.rpc('ff_leaderboard');if(request!==ffLeaderboardRequest)return;if(error)throw error;
+  const {data,error}=await ffAccountClient.rpc('ff_leaderboard_badges');if(request!==ffLeaderboardRequest)return;if(error)throw error;
   root.replaceChildren();
   for(const [key,title] of [['kills','Most kills'],['deaths','Most deaths'],['wins','Most wins']]){
    const col=document.createElement('section'),h=document.createElement('h4');h.textContent=title;col.append(h);
    const top=[...(data||[])].sort((a,b)=>b[key]-a[key]||a.display_name.localeCompare(b.display_name)).slice(0,5);
    if(!top.length){const p=document.createElement('p');p.textContent='No public players yet.';col.append(p)}
    top.forEach((r,i)=>{const row=document.createElement('div'),name=document.createElement('span'),value=document.createElement('b');
-    name.textContent=(i+1)+'. '+r.display_name;value.textContent=String(r[key]);row.append(name,value);col.append(row)});
+    name.textContent=(i+1)+'. '+r.display_name;if(r.is_owner)name.append(ffOwnerBadge());value.textContent=String(r[key]);row.append(name,value);col.append(row)});
    root.append(col);
   }
  }catch(e){if(request===ffLeaderboardRequest)root.textContent='Leaderboard unavailable. Check the cloud setup.'}
@@ -214,9 +214,31 @@ ffOnlineEl('ffDiscordOpen').onclick=ffOpenDiscord;
 ffOnlineEl('ffDiscordClose').onclick=()=>ffOnlineEl('ffDiscordDialog').close();
 ffOnlineEl('ffLeaderboardRefresh').onclick=ffLoadLeaderboard;
 for(const d of document.querySelectorAll('.ff-social-dialog'))d.addEventListener('keydown',e=>e.stopPropagation());
+// Owner status is supplied by Supabase for the authenticated account.
+function ffOwnerBadge(){
+ const badge=document.createElement('span');badge.className='ff-owner-badge';badge.textContent='OWNER';return badge;
+}
+let ffOwnerRequest=0;
+async function ffRefreshOwnerBadge(){
+ const request=++ffOwnerRequest,userId=ffAccountUser?.id;
+ document.querySelectorAll('.ff-owner-account-badge').forEach(el=>el.remove());
+ if(!userId||!ffAccountClient)return;
+ try{
+  const {data,error}=await ffAccountClient.rpc('ff_is_owner');
+  if(error||!data||request!==ffOwnerRequest||ffAccountUser?.id!==userId)return;
+  for(const id of ['accountOpen','accountUserEmail']){
+   const target=document.getElementById(id);if(!target)continue;
+   const badge=ffOwnerBadge();badge.classList.add('ff-owner-account-badge');target.insertAdjacentElement('afterend',badge);
+  }
+ }catch(e){}
+}
+const ffOwnerStyle=document.createElement('style');
+ffOwnerStyle.textContent='.ff-owner-badge{display:inline-block;margin-left:7px;padding:2px 6px;border:1px solid #e8bf65;border-radius:4px;background:#332612;color:#ffe19a;font:700 9px/1.3 sans-serif;letter-spacing:.09em;vertical-align:middle;white-space:nowrap}';
+document.head.append(ffOwnerStyle);
 window.ffOnlineAccountChanged=()=>{
+ ffRefreshOwnerBadge();
  if(ffRoom&&ffAccountUser?.id!==ffRoom.userId){ffOnlineLeave();if(state==='play'&&sel.mode==='online')toMenu()}
  if(!ffAccountUser){ffRoomName='';ffOnlineEl('ffPublicName').value=''}
  ffRenderRoom();
 };
-ffLoadLeaderboard();setInterval(()=>{if(state==='menu')ffLoadLeaderboard();if(ffRoom&&ffAccountUser?.id!==ffRoom.userId)ffOnlineLeave()},90000);
+ffRefreshOwnerBadge();ffLoadLeaderboard();setInterval(()=>{if(state==='menu')ffLoadLeaderboard();if(ffRoom&&ffAccountUser?.id!==ffRoom.userId)ffOnlineLeave()},90000);
