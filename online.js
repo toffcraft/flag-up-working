@@ -235,6 +235,7 @@ async function ffRefreshOwnerBadge(){
 const ffOwnerStyle=document.createElement('style');
 ffOwnerStyle.textContent='.ff-owner-badge{display:inline-block;margin-left:7px;padding:2px 6px;border:1px solid #e8bf65;border-radius:4px;background:#332612;color:#ffe19a;font:700 9px/1.3 sans-serif;letter-spacing:.09em;vertical-align:middle;white-space:nowrap}';
 document.head.append(ffOwnerStyle);
+document.addEventListener('click',e=>{if(e.target.closest('#accountOpen'))setTimeout(ffRefreshOwnerBadge,0)},true);
 window.ffOnlineAccountChanged=()=>{
  ffRefreshOwnerBadge();
  if(ffRoom&&ffAccountUser?.id!==ffRoom.userId){ffOnlineLeave();if(state==='play'&&sel.mode==='online')toMenu()}
