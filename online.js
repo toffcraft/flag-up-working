@@ -243,3 +243,10 @@ window.ffOnlineAccountChanged=()=>{
  ffRenderRoom();
 };
 ffRefreshOwnerBadge();ffLoadLeaderboard();setInterval(()=>{if(state==='menu')ffLoadLeaderboard();if(ffRoom&&ffAccountUser?.id!==ffRoom.userId)ffOnlineLeave()},90000);
+
+// Load the community pages after the online controls are initialized.
+{
+ const communityScript=document.createElement('script');
+ communityScript.src=new URL('community.js?v=1',document.currentScript.src).href;
+ document.head.append(communityScript);
+}
