@@ -35,3 +35,5 @@ After completing the account setup above:
 Shared rooms currently support exploration. Capture the Flag, Duel and Free for All remain local matches against bots. Online competitive matches need a trusted match server for shared rules, validation and results. Leaderboard totals are player-reported and can be modified by clients.
 
 For the home Discord button, set `discordInviteUrl` in `account-config.js` to your community's HTTPS `discord.gg` or `discord.com/invite/` link.
+
+The room panel lists connected players and lets you copy the room code. If the connection drops, return to Online play and choose **Reconnect**. Signing out leaves the room automatically.
