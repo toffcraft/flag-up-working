@@ -9,21 +9,11 @@ function ffClearOnlineAvatars(){
  ffRoomAvatars.clear();
 }
 function ffOnlineAvatar(name){
- const g=new THREE.Group(),bodyMat=new THREE.MeshStandardMaterial({color:0x2475a6,metalness:.4,roughness:.4,emissive:0x062e52}),
-  trim=new THREE.MeshBasicMaterial({color:0x70dfff}),dark=new THREE.MeshStandardMaterial({color:0x12283a});
- const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m};
- add(new THREE.CylinderGeometry(.31,.42,1,12),bodyMat,0,.94,0);
- add(new THREE.SphereGeometry(.28,14,10),bodyMat,0,1.62,0);
- add(new THREE.SphereGeometry(.19,12,8),dark,0,1.65,-.18).scale.set(1,.55,.55);
- for(const side of [-1,1]){
-  add(new THREE.CylinderGeometry(.12,.14,.68,10),dark,side*.2,.35,0);
-  add(new THREE.CylinderGeometry(.1,.12,.66,10),bodyMat,side*.44,.99,0);
- }
- const ring=add(new THREE.TorusGeometry(.34,.025,6,20),trim,0,1.25,0);ring.rotation.x=Math.PI/2;
+ const g=createOperator('blue',Array.from(name).reduce((n,l)=>n+l.charCodeAt(0),0));
  const c=document.createElement('canvas');c.width=256;c.height=56;const ctx=c.getContext('2d');
  ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillStyle='#a8eaff';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillText(name.slice(0,20),128,36,244);
  const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
- label.position.y=2.15;label.scale.set(2.5,.55,1);g.add(label);return g;
+ label.position.y=2.42;label.scale.set(2.5,.55,1);g.add(label);return g;
 }
 function ffRefreshRoomPeers(){
  const next=new Map();
@@ -198,7 +188,9 @@ function ffOnlineTick(dt){
   }
   let a=ffRoomAvatars.get(id);
   if(!a){a=ffOnlineAvatar(p.name);a.position.set(p.pos.x,p.pos.y,p.pos.z);scene.add(a);ffRoomAvatars.set(id,a)}
+  const oldX=a.position.x,oldZ=a.position.z;
   a.visible=true;a.position.lerp(V(p.pos.x,p.pos.y,p.pos.z),Math.min(1,dt*10));
+  animateOperator(a,Math.hypot(a.position.x-oldX,a.position.z-oldZ)/Math.max(dt,.001),dt,performance.now()*.001);
   const diff=Math.atan2(Math.sin(p.pos.yaw-a.rotation.y),Math.cos(p.pos.yaw-a.rotation.y));a.rotation.y+=diff*Math.min(1,dt*10);
  }
 }

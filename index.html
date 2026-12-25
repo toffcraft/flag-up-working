@@ -1509,8 +1509,21 @@ function addWeaponHands(target,id){
  const sleeve=new THREE.MeshStandardMaterial({color:0x172536,metalness:.28,roughness:.7});
  const cuff=new THREE.MeshStandardMaterial({color:P&&P.team==='red'?0xa83c50:0x347ab8,metalness:.46,roughness:.42});
  const stitch=new THREE.MeshStandardMaterial({color:0xa9bad0,metalness:.35,roughness:.48});
- const ball=(x,y,z,sx,sy,sz,mat,rz=0)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;root.add(m);m.castShadow=true;return m};
- const limb=(a,b,r1,r2,mat)=>{const d=b.clone().sub(a),m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),14,1),mat);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());root.add(m);ball(a.x,a.y,a.z,r1,r1,r1,mat);ball(b.x,b.y,b.z,r2,r2,r2,mat);return m};
+ const ball=(x,y,z,sx,sy,sz,mat,rz=0)=>{const m=new THREE.Mesh(armorBlock(1.9,1.9,1.9,.32),mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;root.add(m);m.castShadow=true;return m};
+ const limb=(a,b,r1,r2,mat)=>{
+  const axis=b.clone().sub(a),len=axis.length(),width=r1+r2;
+  const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),axis.normalize());
+  function plate(at,length,w,material){
+   const m=new THREE.Mesh(armorBlock(w,length,w*.95,w*.155),material);
+   m.position.copy(a).addScaledVector(axis,at*len);m.quaternion.copy(q);root.add(m);
+  }
+  plate(.5,len+.035,width,mat);
+  if(mat===sleeve){
+   plate(.42,len*.61,width*1.09,gloveArmor);
+   plate(.79,len*.16,width*1.085,cuff);
+   plate(.91,len*.046,width*1.04,stitch);
+  }
+ };
  const tubeFinger=(pts,r,mat)=>{const curve=new THREE.CatmullRomCurve3(pts.map(p=>V(p[0],p[1],p[2])));const m=new THREE.Mesh(new THREE.TubeGeometry(curve,12,r,8,false),mat);root.add(m);m.castShadow=true;return m};
  const melee=['knife','katana','longsword','dualblades','scythe'].includes(id);
  if(melee){
@@ -1532,7 +1545,6 @@ function addWeaponHands(target,id){
    tubeFinger([[-.052,-.068,z-.04],[-.069,-.035,z-.015],[-.055,.005,z+.018],[-.018,.012,z+.025]],.013,gloveHi);
    ball(-.025,-.025,z-.04,.025,.018,.032,gloveArmor);
    for(let f=0;f<4;f++)ball(.046,-.04,z+(f-1.5)*.027,.012,.009,.012,gloveArmor);
-   const cuffRing=new THREE.Mesh(new THREE.TorusGeometry(.057,.009,8,24),h===0?cuff:gloveArmor);cuffRing.position.copy(wrist);cuffRing.rotation.x=Math.PI/2;root.add(cuffRing);
    for(let n=0;n<3;n++)ball(side*.012,-.017,z-.055+n*.045,.006,.005,.008,stitch);
    if(id==='dualblades')for(const part of root.children.slice(firstPart))part.position.x+=h===0?.065:-.43;
   }
@@ -1666,121 +1678,174 @@ function updateWeather(dt){
  }else if(weatherLightning)weatherLightning.intensity=0;
 }
 function addTag(e,ally){if(!e.mesh)return;const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px sans-serif';x.textAlign='center';x.fillStyle=ally?'#5cff9a':'#ff5a5a';x.shadowColor='#000';x.shadowBlur=6;x.fillText(e.name,128,42);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:!ally}));s.scale.set(1.6,.4,1);s.position.y=2.35;if(ally)s.renderOrder=10;e.mesh.add(s)}
-function botMesh3(team,variant=0){
- const col=team==='red'?0xff4358:0x328cff,accent=team==='red'?0xff9a72:0x72dbff;
- const g=new THREE.Group();g.rotation.order='YXZ';
- const armor=new THREE.MeshStandardMaterial({color:0x182232,metalness:.72,roughness:.34}),dark=new THREE.MeshStandardMaterial({color:0x090e18,metalness:.58,roughness:.42}),teamMat=new THREE.MeshStandardMaterial({color:col,metalness:.45,roughness:.3,emissive:col,emissiveIntensity:.16}),trim=new THREE.MeshStandardMaterial({color:accent,metalness:.7,roughness:.22,emissive:accent,emissiveIntensity:.52}),visor=new THREE.MeshPhysicalMaterial({color:0x061b2b,metalness:.9,roughness:.08,clearcoat:1,emissive:team==='red'?0xff294b:0x19bfff,emissiveIntensity:1.35}),rubber=new THREE.MeshStandardMaterial({color:0x080b11,roughness:.92,metalness:.08}),glove=new THREE.MeshStandardMaterial({color:0x111823,roughness:.85,metalness:.12});
- const add=(geo,mat,x,y,z,parent=g,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o};
- const box=(w,h,d,mat,x,y,z,parent=g,rx=0,ry=0,rz=0)=>add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,parent,rx,ry,rz);
- const sphere=(r,mat,x,y,z,parent=g,scale=[1,1,1])=>{const o=add(new THREE.SphereGeometry(r,18,14),mat,x,y,z,parent);o.scale.set(...scale);return o};
- const cyl=(r1,r2,h,mat,x,y,z,parent=g,rx=0)=>add(new THREE.CylinderGeometry(r1,r2,h,14,1),mat,x,y,z,parent,rx);
- const ell=(sx,sy,sz,mat,x,y,z,parent=g)=>sphere(1,mat,x,y,z,parent,[sx,sy,sz]);
- const legs=[];
- [-1,1].forEach(side=>{
-  const hip=new THREE.Group();hip.position.set(side*.19,.94,0);g.add(hip);legs.push(hip);
-  cyl(.13,.16,.42,armor,0,-.19,0,hip);
-  ell(.155,.22,.125,teamMat,0,-.2,-.025,hip);
-  ell(.16,.11,.13,armor,0,-.42,-.02,hip);
-  cyl(.105,.135,.42,dark,0,-.64,.012,hip);
-  ell(.13,.16,.045,armor,0,-.63,-.112,hip);
-  ell(.095,.105,.048,trim,0,-.49,-.15,hip);
-  ell(.12,.09,.045,armor,0,-.84,-.02,hip);
-  ell(.17,.105,.28,rubber,0,-.91,-.10,hip);
-  ell(.17,.035,.22,trim,0,-.88,-.17,hip);
-  box(.035,.035,.14,armor,side*.09,-.9,-.29,hip,0,0,side*.1);
- });
- // Anatomical waist and a rounded, tapered armored torso.
- cyl(.22,.26,.24,dark,0,1.04,0);ell(.28,.2,.2,armor,0,1.04,0);
- const torso=ell(.335,.405,.225,armor,0,1.44,0);torso.rotation.z=.015;
- const chestShape=new THREE.Shape();chestShape.moveTo(-.245,-.22);chestShape.lineTo(-.285,.09);chestShape.lineTo(-.205,.245);chestShape.lineTo(.205,.245);chestShape.lineTo(.285,.09);chestShape.lineTo(.245,-.22);chestShape.lineTo(0,-.27);chestShape.closePath();
- const chestGeo=new THREE.ExtrudeGeometry(chestShape,{depth:.065,steps:1,bevelEnabled:true,bevelSegments:2,bevelSize:.018,bevelThickness:.018});add(chestGeo,teamMat,0,1.47,-.255);
- const chestOverlay=ell(.23,.125,.027,armor,0,1.55,-.30);chestOverlay.rotation.z=.02;
- box(.055,.29,.035,trim,0,1.46,-.325);
- for(let i=0;i<4;i++)box(.085,.018,.018,trim,-.17+i*.113,1.68,-.285);
- // Layered abdominal plates follow the torso instead of a single square chest block.
- for(let i=0;i<3;i++){const y=1.23-i*.105;const p=ell(.19-i*.012,.052,.035,i===1?teamMat:armor,0,y,-.205);p.rotation.z=.015}
- [-1,1].forEach(side=>{ell(.12,.19,.065,dark,side*.28,1.48,-.10);ell(.105,.12,.055,trim,side*.29,1.5,-.15);box(.09,.12,.055,armor,side*.285,1.13,-.19);box(.075,.055,.025,trim,side*.285,1.13,-.225)});
- // Chest rig, utility pouches and power core.
- box(.11,.16,.045,dark,0,1.15,-.255);
- sphere(.055,trim,0,1.15,-.287);
- [-1,1].forEach(side=>{const pouch=ell(.075,.11,.055,dark,side*.21,1.12,-.24);pouch.rotation.z=side*.08;box(.075,.025,.018,trim,side*.21,1.15,-.293)});
- // Neck, jaw guard and shaped combat helmet.
- cyl(.105,.12,.17,rubber,0,1.82,0);
- ell(.205,.235,.195,armor,0,2.03,0);
- ell(.218,.115,.18,dark,0,2.17,.01);
- ell(.17,.075,.035,visor,0,2.055,-.177);
- box(.29,.025,.025,trim,0,2.005,-.207);
- ell(.18,.075,.035,dark,0,1.925,-.167);
- // Team identity, side comms, helmet rails and antenna.
- box(.045,.2,.025,teamMat,-.185,2.03,-.07,g,0,0,-.1);
- [-1,1].forEach(side=>{cyl(.085,.085,.07,trim,side*.215,2.0,0,g,Math.PI/2);ell(.055,.07,.04,dark,side*.255,2.0,-.025);box(.065,.018,.11,trim,side*.22,2.19,0,g,0,0,side*.08)});
- if(variant%3===1){cyl(.014,.014,.22,trim,.12,2.32,.04);sphere(.03,teamMat,.12,2.44,.04)}else if(variant%3===2)box(.2,.035,.08,trim,0,2.26,.025);
- // Shoulder shells, articulated upper arms, forearms and gloves.
- const sh=[];
- [-1,1].forEach(side=>{
-  const upper=new THREE.Group();upper.position.set(side*.39,1.68,0);upper.rotation.set(1.03,0,-side*.22);g.add(upper);
-  ell(.16,.18,.15,teamMat,0,-.04,0,upper);
-  ell(.18,.13,.15,armor,side*.015,-.035,-.035,upper);
-  const pauldron=ell(.16,.105,.045,trim,0,-.02,-.145,upper);pauldron.rotation.z=-side*.08;
-  cyl(.075,.085,.29,armor,0,-.22,0,upper);
-  const fore=new THREE.Group();fore.position.set(0,-.37,-.015);fore.rotation.x=.13;upper.add(fore);sh.push(fore);
-  cyl(.065,.082,.28,dark,0,-.13,0,fore);
-  const bracer=ell(.085,.14,.09,armor,0,-.25,-.025,fore);bracer.rotation.z=side*.04;
-  ell(.078,.09,.05,trim,0,-.25,-.105,fore);
-  ell(.07,.075,.075,glove,0,-.36,-.015,fore);
-  for(let f=0;f<4;f++)ell(.018,.05,.022,glove,side*.035+(f-1.5)*.023,-.405,-.055,fore);
- });
- // A distinct held compact rifle gives every soldier a readable combat silhouette.
- const rifle=new THREE.Group();rifle.position.set(.17,1.26,-.34);g.add(rifle);
- box(.135,.125,.35,dark,0,0,0,rifle);
- box(.145,.075,.19,armor,0,.035,-.09,rifle);
- box(.11,.028,.31,trim,0,.083,-.11,rifle);
- cyl(.023,.025,.34,armor,0,.012,-.35,rifle,Math.PI/2);
- cyl(.032,.028,.07,trim,0,.012,-.53,rifle,Math.PI/2);
- box(.018,.025,.05,visor,0,.012,-.57,rifle);
- box(.075,.17,.105,dark,0,-.135,.035,rifle,-.12);
- box(.115,.045,.18,armor,0,.02,.235,rifle);
- cyl(.037,.04,.12,dark,0,.13,-.035,rifle,Math.PI/2);
- box(.07,.035,.075,visor,0,.18,-.035,rifle);
- // Gloved hands are posed at the pistol grip and forward handguard.
- ell(.073,.055,.07,glove,.20,1.105,-.20);
- ell(.067,.052,.068,glove,.02,1.105,-.58);
- for(let i=0;i<4;i++){ell(.018,.028,.024,trim,.20+(i-1.5)*.025,1.075,-.225);ell(.018,.028,.024,trim,.02+(i-1.5)*.025,1.075,-.59)}
- // Back-mounted power cell, radio pack and side-mounted spare magazine.
- box(.42,.48,.19,dark,0,1.48,.265);
- box(.34,.35,.055,armor,0,1.48,.38);
- ell(.12,.16,.045,teamMat,0,1.5,.42);
- box(.055,.24,.035,trim,0,1.49,.455);
- [-1,1].forEach(side=>{ell(.085,.26,.095,armor,side*.24,1.48,.27);box(.035,.3,.04,trim,side*.25,1.48,.32,g,0,0,side*.08)});
- box(.09,.27,.09,dark,.31,1.23,.18,g,.1,0,.2);
- box(.035,.2,.025,trim,.31,1.25,.12,g,.1,0,.2);
-
- // Distinctive identification panels and layered suit details.
- for(const side of [-1,1]){
-  for(let n=0;n<3;n++){
-   box(.067,.018,.025,trim,side*.245,1.38+n*.065,.366);
-   box(.024,.024,.045,teamMat,side*.202,2.12-n*.055,.12);
+// Short flat bevels let light catch the edges without rounding the block silhouette.
+function armorBlock(w,h,d,edge){
+ const x=w/2,y=h/2,z=d/2,b=Math.min(edge,x*.72,y*.72,z*.72);
+ const geo=new THREE.BufferGeometry(),verts=[],uv=[];
+ const outline=[[-x+b,-y],[x-b,-y],[x,-y+b],[x,y-b],[x-b,y],[-x+b,y],[-x,y-b],[-x,-y+b]];
+ const ring=(a,s)=>outline.map(([u,v])=>[u*(x-a)/x,v*(y-a)/y,s]);
+ const rows=[ring(b,-z),ring(0,-z+b),ring(0,z-b),ring(b,z)];
+ function tri(a,b,c){verts.push(...a,...b,...c);uv.push(0,0,1,0,1,1)}
+ for(let i=0;i<8;i++){
+  const j=(i+1)%8;
+  for(let k=0;k<3;k++){
+   const r=rows[k],t=rows[k+1];tri(r[i],r[j],t[j]);tri(r[i],t[j],t[i]);
   }
-  ell(.065,.08,.025,dark,side*.14,1.72,.35);
-  box(.055,.018,.024,trim,side*.14,1.74,.375);
+  tri([0,0,-z],rows[0][j],rows[0][i]);tri([0,0,z],rows[3][i],rows[3][j]);
  }
- const idCanvas=document.createElement('canvas');idCanvas.width=128;idCanvas.height=96;
- const idCtx=idCanvas.getContext('2d');idCtx.fillStyle='#101b2c';idCtx.fillRect(0,0,128,96);
- idCtx.fillStyle=team==='red'?'#ff697b':'#70c9ff';idCtx.fillRect(8,8,112,4);
- idCtx.font='bold 48px monospace';idCtx.textAlign='center';idCtx.fillText(String(variant+1).padStart(2,'0'),64,61);
- idCtx.fillRect(22,74,84,3);
- const idTex=new THREE.CanvasTexture(idCanvas);idTex.encoding=THREE.sRGBEncoding;
- const idMat=new THREE.MeshBasicMaterial({map:idTex,side:THREE.DoubleSide});
- const idPlate=add(new THREE.PlaneGeometry(.17,.13),idMat,0,1.51,.47);idPlate.castShadow=false;
- g.userData.legs=legs;g.userData.sh=sh;mergeStaticMeshes(g);world.add(g);return g;
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.computeVertexNormals();return geo;
 }
-function botMesh2(team){const col=team=='red'?0xff4757:0x2e86ff,g=new THREE.Group(),dk=new THREE.MeshStandardMaterial({color:0x2a303c,roughness:.5,metalness:.6}),tm=new THREE.MeshStandardMaterial({color:col,roughness:.45,metalness:.3,emissive:col,emissiveIntensity:.15});
- const bx=(w,h,d,m,x,y,z,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;(p||g).add(o);return o};
- bx(.7,.75,.4,tm,0,1.25,0);bx(.5,.3,.3,dk,0,.8,0);bx(.45,.55,.2,dk,0,1.3,.3);bx(.34,.34,.34,new THREE.MeshStandardMaterial({color:0x303744,metalness:.7,roughness:.3}),0,1.85,0);
- bx(.3,.1,.05,new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(2.5)}),0,1.87,-.18);
- const legs=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.18,.8,0);g.add(p);bx(.22,.8,.26,dk,0,-.4,0,p);return p});
- bx(.18,.18,.6,dk,.42,1.3,-.25);bx(.14,.14,.7,new THREE.MeshStandardMaterial({color:0x111111,metalness:.9,roughness:.3}),.3,1.2,-.5);
- g.userData.legs=legs;mergeStaticMeshes(g);world.add(g);return g}
+const operatorCache=new Map();
+function operatorTemplate(team,variant){
+ const key=team+':'+variant;
+ if(operatorCache.has(key))return operatorCache.get(key);
+ const red=team==='red',paint=red?0xe73542:0x2274df,trim=red?0xff6950:0x41baff,
+  light=red?0xffbd51:0x5fffff,white=0xe6f5ff,black=0x0c1421,graphite=0x243346,steel=0x52647a;
+ const suit=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.49,metalness:.26});
+ // Preserve the team colours in dark weather and keep the visor luminous.
+ suit.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vColor.rgb*.105;');
+ };
+ const lens=new THREE.MeshBasicMaterial({vertexColors:true});
+ const root=new THREE.Group();root.name='Vanguard-'+key;
+ function joint(parent,name,x,y,z){
+  const node=new THREE.Group();node.name=name;node.position.set(x,y,z);parent.add(node);return node;
+ }
+ function assembly(parent,mat=suit){
+  const kit=coloredParts();
+  function block(c,x,y,z,w,h,d,b=.018,rx=0,ry=0,rz=0){
+   if(b)kit.part(armorBlock(w,h,d,b),c,x,y,z,rx,ry,rz);
+   else kit.box(c,x,y,z,w,h,d,rx,ry,rz);
+  }
+  block.link=(c,a,b,w,d,edge=.02)=>{
+   const axis=b.clone().sub(a),mid=a.clone().lerp(b,.5);
+   const rot=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),axis.clone().normalize()));
+   block(c,mid.x,mid.y,mid.z,w,axis.length(),d,edge,rot.x,rot.y,rot.z);
+  };
+  block.finish=()=>{const m=kit.build(mat);m.userData.ffOperatorShared=true;m.castShadow=mat===suit;m.receiveShadow=false;parent.add(m)};
+  return block;
+ }
+ const upper=joint(root,'upper',0,0,0),body=assembly(upper);
+ // Stacked vest, shoulder yoke, equipment belt and an inset chest insignia.
+ body(black,0,1.13,0,.665,.674,.407,.044);
+ body(paint,0,1.329,0,.744,.428,.466,.047);
+ body(graphite,0,1.064,-.057,.691,.203,.378,.028);
+ body(black,0,1.52,0,.52,.122,.395,.032);
+ body(steel,0,1.571,0,.385,.041,.347,.01);
+ body(graphite,0,1.293,-.238,.514,.325,.076,.035);
+ body(black,0,1.308,-.274,.299,.25,.041,.024);
+ body(black,0,.919,0,.75,.145,.474,.026);
+ body(steel,0,.923,-.244,.184,.106,.035,.01);
+ body(trim,0,.925,-.264,.099,.043,.012,0);
+ for(const s of [-1,1]){
+  body(trim,s*.308,1.384,-.232,.092,.258,.049,.012,0,0,-s*.102);
+  body(white,s*.102,1.347,-.3,.219,.06,.017,.005,0,0,s*.408);
+  body(trim,s*.065,1.254,-.3,.138,.04,.018,0,0,0,s*.408);
+  body(graphite,s*.248,.934,-.236,.191,.19,.113,.019);
+  body(steel,s*.248,.978,-.296,.155,.043,.018,0);
+  body(black,s*.245,1.325,.224,.125,.498,.101,.021);
+  body(trim,s*.237,1.321,.29,.067,.316,.045,.012);
+ }
+ body(graphite,0,1.256,.276,.433,.466,.2,.031);
+ body(paint,0,1.322,.378,.348,.263,.043,.018);
+ for(let i=0;i<3;i++)body(i===0?light:black,0,1.395-i*.063,.405,.241,.031,.018,0);
+ body.finish();
+ const helmet=joint(upper,'helmet',0,1.85,0),head=assembly(helmet),glow=assembly(helmet,lens);
+ head(graphite,0,-.016,0,.577,.501,.516,.069);
+ head(paint,0,.142,.008,.606,.252,.555,.055);
+ head(black,0,.004,-.226,.588,.236,.141,.042);
+ head(black,0,-.126,-.206,.466,.166,.151,.036);
+ head(steel,0,-.179,-.244,.232,.108,.089,.026);
+ head(black,0,.109,-.264,.611,.063,.117,.022);
+ head(variant===1?white:graphite,0,.26,.013,variant===2?.192:.092,.029,.409,.009);
+ for(const s of [-1,1]){
+  head(black,s*.289,-.006,0,.088,.237,.235,.025);
+  head(paint,s*.328,.005,0,.05,.17,.176,.016);
+  head(trim,s*.354,.012,.012,.015,.041,.099,0);
+  head(paint,s*.213,-.143,-.243,.109,.148,.088,.022,0,0,-s*.29);
+  for(let n=0;n<2;n++)head(black,s*(.025+.044*n),-.176,-.29,.018,.057,.01,0,0,0,s*.12);
+  // Three visor cuts and distinct helmet accessories for squadmates.
+  const rake=[.158,.05,.26][variant],width=variant===1?.192:.235;
+  glow(light,s*.118,.002,-.303,width,.067,.016,.006,0,0,s*rake);
+  glow(white,s*.118,.017,-.312,width*.84,.014,.006,0,0,0,s*rake);
+  if(variant===2)head(trim,s*.252,.216,.038,.055,.16,.303,.014,-.23,0,-s*.12);
+ }
+ if(variant===1){
+  head(black,-.315,.183,.074,.028,.276,.035,.006);
+  glow(light,-.315,.324,.074,.035,.033,.041,0);
+  head(steel,0,.129,-.307,.164,.097,.083,.016);
+  glow(light,0,.133,-.352,.112,.031,.014,0);
+ }
+ if(variant===2)glow(white,0,-.043,-.308,.038,.083,.014,.004);
+ head.finish();glow.finish();
+ for(const s of [-1,1]){
+  const hip=joint(root,'hip'+s,s*.189,.839,0),knee=joint(hip,'knee'+s,0,-.405,0);
+  const thigh=assembly(hip),boot=assembly(knee);
+  thigh(graphite,0,-.188,0,.327,.414,.372,.034);
+  thigh(paint,0,-.17,-.169,.282,.292,.078,.025);
+  thigh(black,0,-.225,0,.343,.073,.408,.012);
+  thigh(steel,s*.166,-.217,-.018,.05,.141,.223,.012);
+  thigh.finish();
+  boot(black,0,-.179,.003,.327,.433,.361,.035);
+  boot(steel,0,-.128,-.158,.266,.304,.111,.027);
+  boot(graphite,0,-.016,-.196,.313,.178,.111,.028);
+  boot(trim,0,-.022,-.253,.215,.038,.015,0);
+  boot(graphite,0,-.325,-.051,.354,.182,.5,.033);
+  boot(black,0,-.404,-.055,.358,.06,.513,.015);
+  boot(paint,0,-.312,-.29,.28,.048,.047,.008);
+  boot.finish();
+ }
+ // Hands, rifle and sleeves share one pivot so recoil cannot separate the grips.
+ const arms=joint(upper,'guard',0,1.417,0),arm=assembly(arms);
+ for(const s of [-1,1]){
+  const right=s===1,elbow=V(s*.489,-.326,right?-.159:-.245),palm=right?V(.185,-.251,-.436):V(-.065,-.205,-.716);
+  arm.link(graphite,V(s*.48,.01,0),elbow,.263,.301);
+  arm(paint,s*.484,.006,-.007,.319,.305,.443,.044);
+  arm(trim,s*.484,.118,-.015,.298,.083,.403,.019);
+  arm(white,s*.49,.019,-.232,.17,.044,.015,0);
+  arm(black,s*.488,-.313,elbow.z,.253,.241,.266,.023);
+  arm.link(paint,elbow,palm,.225,.239,.031);
+  arm.link(steel,elbow.clone().lerp(palm,.62),elbow.clone().lerp(palm,.79),.244,.251,.013);
+  arm(black,palm.x,palm.y,palm.z,.218,.212,.231,.035);
+ }
+ arm(graphite,.092,-.129,-.568,.163,.173,.699,.022,0,.513);
+ arm(black,.222,-.228,-.392,.119,.198,.122,.012,0,.513);
+ arm(black,.049,-.23,-.64,.106,.216,.122,.015,.16,.513);
+ arm(steel,-.123,-.122,-.952,.086,.084,.286,.013,0,.513);
+ arm(black,-.195,-.122,-1.08,.119,.118,.158,.015,0,.513);
+ arm(trim,-.218,-.122,-1.123,.126,.125,.039,.009,0,.513);
+ arm(black,.139,-.009,-.483,.097,.108,.155,.015,0,.513);
+ arm(light,.093,-.015,-.554,.067,.039,.025,0,0,.513);
+ arm.finish();
+ operatorCache.set(key,root);return root;
+}
+function createOperator(team,variant){
+ const g=operatorTemplate(team,Math.abs(variant)%3).clone(true);
+ const node=n=>g.getObjectByName(n);
+ g.userData={upper:node('upper'),head:node('helmet'),guard:node('guard'),legs:[node('hip-1'),node('hip1')],knees:[node('knee-1'),node('knee1')],stride:0,pace:0,kick:0};
+ return g;
+}
+function botMesh3(team,variant=0){
+ const g=createOperator(team,variant);world.add(g);return g;
+}
+function animateOperator(g,speed,dt,t){
+ const rig=g.userData;
+ rig.pace+=(Math.min(1,speed/5)-rig.pace)*(1-Math.exp(-13*dt));
+ const pace=rig.pace;
+ rig.stride+=dt*(6+pace*5);
+ for(let i=0;i<2;i++){
+  const phase=rig.stride+i*Math.PI,bend=Math.max(0,Math.cos(phase))*.66*pace;
+  rig.legs[i].rotation.x=.49*Math.sin(phase)*pace+bend*.4;
+  rig.knees[i].rotation.x=-bend;
+ }
+ rig.upper.position.y=.012*Math.sin(t*2.8)*(1-pace)+.024*pace*Math.cos(rig.stride*2);
+ rig.upper.rotation.z=Math.sin(rig.stride)*.038*pace;
+ rig.head.rotation.z=-rig.upper.rotation.z*.72;
+ rig.guard.rotation.x=rig.kick*.129+.031*Math.sin(rig.stride*2)*pace;
+ rig.guard.position.z=rig.kick*.055;
+ rig.kick*=Math.exp(-dt*16);
+}
 function ffFfaRows(){return [...ents].sort((a,b)=>b.k-a.k).map(e=>'<div class="sr '+(e.isP?'me':'')+'"><span>'+e.name+'</span><b>'+e.k+'</b></div>').join('')}
 function showSC(on){const s=$('sc');if(!on){s.style.display='none';return}
  if(sel.mode==='ffa'){s.innerHTML='<div class="sb2"><div class="c"><h3>Free for all</h3>'+ffFfaRows()+'</div></div>';s.style.display='flex';return}const col=t=>ents.filter(e=>e.team==t).sort((a,b)=>b.k-a.k).map(e=>`<div class="sr ${e.isP?'me':''}"><span>${e.name}</span><b>${e.k}</b></div>`).join('');s.innerHTML=`<div class="sb2"><div class="c r"><h3>Red ${score.red}</h3>${col('red')}</div><div class="c b"><h3>Blue ${score.blue}</h3>${col('blue')}</div></div>`;s.style.display='flex'}
@@ -2475,7 +2540,7 @@ function coupeShell(rows){
  geo.computeVertexNormals();return geo;
 }
 // Bake rigid trim and wheel hardware to vertex colours, one draw per moving assembly.
-function coupeParts(){
+function coloredParts(){
  const xyz=[],normal=[],colors=[],indices=[],matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),pt=V(),color=new THREE.Color();
  function part(geo,hex,x,y,z,rx=0,ry=0,rz=0){
   const off=xyz.length/3;
@@ -2503,7 +2568,7 @@ function mkCar(x,z,yaw,i){
  g.rotation.order='YXZ';g.position.set(x,0,z);g.rotation.y=yaw;world.add(g);g.add(detail);
  const variant=i%3,paint=[0xeb303d,0x167aff,0xff9616,0xe6eaf6,0x7646d7,0x10c2aa,0x56637a,0xc62e7b][i%8];
  const ink=0x101521,alloy=0xb9c9dd,carbon=0x222c39,ice=0xb0eeff;
- const parts=coupeParts(),lamps=coupeParts(),distant=coupeParts();
+ const parts=coloredParts(),lamps=coloredParts(),distant=coloredParts();
  const metal=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.38,roughness:.42});
  const paintMat=new THREE.MeshPhongMaterial({color:new THREE.Color(paint).convertSRGBToLinear(),shininess:62,specular:0xd1e4f9});
  // Analytic horizon reflections give the flanks a clear coat without cube cameras.
@@ -2564,7 +2629,7 @@ function mkCar(x,z,yaw,i){
   const jet=new THREE.Mesh(new THREE.ConeGeometry(.09,1,12).translate(0,.5,0),new THREE.MeshBasicMaterial({color:0x64dbff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
   jet.rotation.x=Math.PI/2;jet.position.set(s*.685,.448,2.46);jet.visible=false;detail.add(jet);exhaust.push(jet);
   for(const axle of [-1,1]){
-   const piv=new THREE.Group(),sp=new THREE.Group(),wheel=coupeParts();
+   const piv=new THREE.Group(),sp=new THREE.Group(),wheel=coloredParts();
    piv.position.set(s*1.051,.43,axle*1.38);detail.add(piv);piv.add(sp);
    const disk=(r,dx,len,c)=>wheel.part(new THREE.CylinderGeometry(r,r,len,32),c,s*dx,0,0,0,0,Math.PI/2);
    disk(.425,0,.258,0x10121a);disk(.326,.128,.013,0x333b48);disk(.222,.138,.014,0x59606b);disk(.085,.16,.046,ink);disk(.05,.185,.013,paint);
@@ -2838,7 +2903,7 @@ const boxMaterialCache=new Map();
 function addBox(x,z,w,d,h,col,strip){const rx=Math.max(1,Math.round(w/4*10)/10),ry=Math.max(1,Math.round(h/4*10)/10),key=curC+':'+rx+':'+ry;let mat=boxMaterialCache.get(key);if(!mat){const tx=(curC==0xffffff?wallTex:houseTex).clone();tx.needsUpdate=true;tx.repeat.set(rx,ry);mat=new THREE.MeshStandardMaterial({map:tx,bumpMap:tx,bumpScale:.22,roughness:.72,metalness:.12,color:curC});boxMaterialCache.set(key,mat)}const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;world.add(m);
  if(strip){const s=new THREE.Mesh(new THREE.BoxGeometry(w+.1,.2,d+.1),new THREE.MeshStandardMaterial({color:strip,emissive:strip,emissiveIntensity:1.15}));s.position.set(x,h,z);world.add(s)}
  const bo={a:x-w/2,b:x+w/2,c:z-d/2,d:z+d/2};m.userData.b=bo;walls.push(m);boxes.push(bo);return m}
-function disposeTree(root){if(!root)return;root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{['map','alphaMap','aoMap','bumpMap','normalMap','roughnessMap','metalnessMap','emissiveMap'].forEach(k=>{if(m[k])m[k].dispose()});m.dispose()})}})}
+function disposeTree(root){if(!root)return;root.traverse(o=>{if(o.userData.ffOperatorShared)return;if(o.geometry)o.geometry.dispose();if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{['map','alphaMap','aoMap','bumpMap','normalMap','roughnessMap','metalnessMap','emissiveMap'].forEach(k=>{if(m[k])m[k].dispose()});m.dispose()})}})}
 
 // Seamless, map-specific ground materials with layered grain and surface wear.
 function makeArenaSurface(map){
@@ -3239,8 +3304,8 @@ function bot(b,dt,t){
  if(b.tgt){const s=Math.sin(t*1.7+b.i)*2.5*dt;b.pos.x+=s*(b.tgt.pos.z-b.pos.z>0?1:-1)*.5}
  collide(b.pos,.5);if(b.pos.distanceTo(old)<sp*dt*.3&&L>1.5){b.stuck+=dt;if(b.stuck>.3){b.sd=.8;b.sdir=Math.random()<.5?1:-1;b.stuck=0}}else b.stuck=0;
  const fa=b.tgt?Math.atan2(-(b.tgt.pos.x-b.pos.x),-(b.tgt.pos.z-b.pos.z)):Math.atan2(-Math.cos(a),-Math.sin(a));
- b.mesh.rotation.y=fa;b.mesh.position.copy(b.pos);{const mv=b.pos.distanceTo(old)/Math.max(dt,.001),lg=b.mesh.userData.legs,sw=Math.sin(t*10)*Math.min(mv/6,1)*.8;lg[0].rotation.x=sw;lg[1].rotation.x=-sw;const shn=b.mesh.userData.sh;shn[0].rotation.x=Math.max(0,-sw)*1.3;shn[1].rotation.x=Math.max(0,sw)*1.3}
- b.cd-=dt;b.react-=dt;if(b.tgt&&b.tgt.alive&&b.cd<=0&&b.react<=0){b.cd=.22;const o=eye(b),d=V(b.tgt.pos.x,b.tgt.pos.y+1,b.tgt.pos.z).sub(o).normalize();fire(b,o,d,8,.06,1)}
+ b.mesh.rotation.y=fa;b.mesh.position.copy(b.pos);animateOperator(b.mesh,b.pos.distanceTo(old)/Math.max(.001,dt),dt,t);
+ b.cd-=dt;b.react-=dt;if(b.tgt&&b.tgt.alive&&b.cd<=0&&b.react<=0){b.cd=.22;b.mesh.userData.kick=1;const o=eye(b),d=V(b.tgt.pos.x,b.tgt.pos.y+1,b.tgt.pos.z).sub(o).normalize();fire(b,o,d,8,.06,1)}
  b.gc-=dt;if(b.tgt&&b.gc<=0){const dd=b.tgt.pos.distanceTo(b.pos);if(dd>10&&dd<28){b.gc=rr(9,16);const v=Math.sqrt(dd*20.4),h=V(b.tgt.pos.x-b.pos.x,0,b.tgt.pos.z-b.pos.z).normalize();throwG(b,eye(b),V(h.x*v*.77,v*.64,h.z*v*.77),Math.random()<.35?'fire':'frag')}}
  if(sel.mode==='ctf')flagLogic(b,dt)}
 function dir(){return V(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))}
@@ -4112,5 +4177,5 @@ rollLobby();menu();preview();bindMobileControls();ffInitPlaytimeRewards();reques
  <h2 id="ffDiscordTitle">Discord</h2><p>The community invite has not been configured yet. The site owner can add an invite URL in account-config.js.</p>
  <button id="ffDiscordClose" type="button">Close</button>
 </dialog>
-<script src="online.js?v=24rooms"></script><link rel="stylesheet" href="ff-overhaul.css?v=24rooms"><script src="ff-overhaul.js?v=starfall26"></script>
+<script src="online.js?v=operators1"></script><link rel="stylesheet" href="ff-overhaul.css?v=24rooms"><script src="ff-overhaul.js?v=operators1"></script>
 </body></html>
