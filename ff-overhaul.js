@@ -263,7 +263,11 @@ function forgeModel(id){
    }
   }
   // Rotate around the grip so the edge reads across the screen.
-  root.rotation.set(hook?-.08:kat?.52:.43,hook?-.32:kat?.16:-.19,hook?-.93:kat?-.33:-.23);
+  const grip={
+   katana:[.558,-.093,-.48],scythe:[.655,-.265,1.31],longsword:[.51,.535,.52],
+   knife:[.198,.467,-.59],dualblades:[.477,0,0]
+  }[id];
+  root.rotation.set(...grip);
   const pivot=v(0,0,.16);root.position.copy(pivot).sub(pivot.clone().applyQuaternion(root.quaternion));
   root.userData.cosmic=kat||hook;
  }else{
@@ -516,17 +520,70 @@ function beamAt(a,b,c,width=.028,life=.12){
  if(a.distanceToSquared(b)<.001)return;
  push(beamList,64,{a:a.clone(),b:b.clone(),c,width,t:life,max:life});
 }
-tracer=function(sh,a,b){
- const c=spec(sh?.w).c;
- const heavy=sh?.w==='sniper'||sh?.w==='drake',radius=heavy?.047:.023;
- beamAt(a,b,c,radius,heavy?.22:.125);
- if(!potatoMode)beamAt(a,b,0xe4faff,radius*.46,.082);
+// Trail radius, lifetime, flash radius, flare length, rays, residual sparks.
+const shots={
+ pistol:[.022,.135,.16,.34,4,4],revolver:[.046,.205,.33,.64,6,14],
+ rifle:[.026,.115,.18,.43,3,5],smg:[.019,.095,.105,.24,2,3],
+ shotgun:[.022,.148,.36,.58,8,14],sniper:[.041,.284,.275,.81,4,9],
+ lmg:[.031,.14,.24,.51,5,7],carbine:[.019,.16,.145,.31,3,4],
+ burst:[.022,.164,.196,.39,3,5],arc:[.026,.186,.24,.32,6,8],
+ crossbow:[.036,.245,.127,.145,0,3],drake:[.053,.269,.305,.69,7,12]
 };
-muzzleVFX=function(origin,direction,weapon){
- const c=spec(weapon).c,p=origin.clone().addScaledVector(direction,.10);
- push(flashList,20,{p,d:direction.clone(),c,t:.085,max:.085});
- ringAt(p,c,weapon==='shotgun'?.38:weapon==='sniper'?.33:.19,.14);
- sparks(p,c,({shotgun:13,sniper:12,arc:10,drake:13,smg:3})[weapon]||5);
+const spectrum=[0x39e5ff,0xff56ac,0xffcb51];
+const rightAxis=v(1,0,0),upAxis=v(0,1,0);
+function shotAxes(d){
+ rightAxis.crossVectors(d,axisY);
+ if(rightAxis.lengthSq()<.0001)rightAxis.set(1,0,0);else rightAxis.normalize();
+ upAxis.crossVectors(rightAxis,d).normalize();
+}
+function attackHue(id){
+ if(id==='burst')return spectrum[(P.ammo?.burst||0)%3];
+ return signatures[id]?.[1]||spec(id).c;
+}
+tracer=function(sh,a,b){
+ const id=sh?.w||'rifle',profile=shots[id]||shots.rifle;
+ const [width,life]=profile,c=sh?.isP?attackHue(id):spec(id).c;
+ beamAt(a,b,c,width,life);
+ if(potatoMode||!sh?.isP)return;
+ const d=delta.copy(b).sub(a),len=d.length();if(len<.05)return;d.normalize();shotAxes(d);
+ if(id==='arc'){
+  let prev=a;
+  for(let i=1;i<=9;i++){
+   const next=a.clone().lerp(b,i/9);
+   if(i<9)next.addScaledVector(rightAxis,Math.sin(13.5*i+len)*.19).addScaledVector(upAxis,Math.cos(i*2.5)*.18);
+   beamAt(prev,next,i%2?0xf2ffff:0x8396ff,.024,.151);prev=next;
+  }
+ }else if(id==='drake'||id==='carbine'||id==='crossbow'){
+  const wing=id==='drake'?.145:.078;
+  for(const sign of [-1,1]){
+   const tip=a.clone().lerp(b,.31).addScaledVector(rightAxis,sign*wing);
+   beamAt(a,tip,sign<0?0xe6ffff:signatures[id][2],.014,life);
+   beamAt(tip,b,c,.013,life*.85);
+  }
+ }else if(id==='sniper'||id==='revolver'){
+  for(let i=1;i<5;i++)ringAt(a.clone().addScaledVector(d,Math.min(len,27)*i/5),c,i*.145,.11+i*.047);
+ }else if(id==='rifle'||id==='lmg'){
+  beamAt(a,a.clone().lerp(b,.28),0xfff4cf,width*1.42,.062);
+ }
+ beamAt(a,b,0xe4faff,width*.45,.081);
+};
+muzzleVFX=function(origin,direction,id){
+ const profile=shots[id];if(!profile)return;
+ const [,life,size,length,n,sparkCount]=profile,c=attackHue(id),p=origin.clone().addScaledVector(direction,.065);
+ // A bow launches a bolt from the rail without a firearm flash.
+ if(id!=='crossbow')push(flashList,20,{p,d:direction.clone(),c,t:life*.55,max:life*.55,size,length});
+ ringAt(p,c,size,life);
+ if(potatoMode)return;
+ shotAxes(direction);
+ for(let i=0;i<n;i++){
+  const a=6.283185*i/n+(id==='burst'?P.ammo.burst*.635:.32);
+  const tip=p.clone().addScaledVector(direction,length*(i%2?.39:.72))
+   .addScaledVector(rightAxis,size*.63*Math.cos(a)).addScaledVector(upAxis,size*.63*Math.sin(a));
+  beamAt(p,tip,id==='burst'?spectrum[i%3]:i%2?c:0xfff2ca,.018,life*.57);
+ }
+ if(id==='shotgun')for(const side of [-1,1])ringAt(p.clone().addScaledVector(rightAxis,side*.073),0xffcf84,.235,.12);
+ if(id==='smg')ringAt(p.clone().addScaledVector(direction,.22),0xff99ff,.145,.126);
+ sparks(p,c,sparkCount);
 };
 addImpactVFX=function(p,c=0x8feaff,head=false){
  ringAt(p,head?0xffdf8e:c,head?1.05:.53,head?.28:.18);
@@ -560,7 +617,7 @@ function updateList(list,mesh,dt,kind){
    quat.copy(item.q);const k=.72+(1-f)*.52;scale.set(item.w*k,item.h*k,1);
   }else{
    pos.copy(item.p);quat.setFromUnitVectors(axisZ,item.d);
-   const s=.16*f;scale.set(s,s,s*3.8);
+   const s=item.size*f*.69;scale.set(s,s,item.length*f);
   }
   matrix.compose(pos,quat,scale);mesh.setMatrixAt(j,matrix);
   colTmp.copy(tint(item.c)).multiplyScalar(Math.max(.05,f));mesh.setColorAt(j,colTmp);j++;
@@ -590,21 +647,30 @@ function updateBatches(dt){
  updateList(beamList,beams,dt,'beam');updateList(ringList,rings,dt,'ring');updateList(flashList,flashes,dt,'flash');updateList(slashList,slashes,dt,'slash');
 }
 const particleColors=new Array(capacity);
-// Layer a colored sweep and a thin bright edge along each blade's path.
+// Roll, width, height and lifetime for each part of a melee swing.
+const sweeps={
+ knife:[[-.94,1.34,.41,.188]],
+ katana:[[-.43,3.65,1.05,.46],[-.48,3.43,.88,.38]],
+ scythe:[[.14,4.17,1.46,.59],[.26,3.94,1.06,.43]],
+ longsword:[[-1.31,2.81,1.38,.51],[-1.37,2.52,.97,.37]],
+ dualblades:[[-.86,2.3,.84,.28],[.86,2.3,.84,.36]]
+};
 meleeWeaponVFX=function(id){
- if(!P)return;
- const d=dir().normalize(),p=P.pos.clone().add(v(0,1.22,0)).addScaledVector(d,id==='katana'?3.3:2.2);
- const c=spec(id).c,w=id==='katana'?3.1:id==='scythe'?3.5:1.9,h=id==='katana'?1.65:1.25;
- const layers=potatoMode?1:3;
- for(let i=0;i<layers;i++){
-  const q=cam.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(axisZ,-.65+i*.11));
-  push(slashList,18,{p:p.clone().addScaledVector(d,i*.10),d:d.clone(),q,w:w-i*.15,h:h-i*.07,
-   c:i===1?0xffffff:c,t:.34+i*.055,max:.34+i*.055});
+ if(!P||!sweeps[id])return;
+ const d=dir().normalize(),p=eye(P).addScaledVector(d,W[id].x*.82);
+ const [,c,accent]=signatures[id];
+ let index=0;
+ for(const [angle,w,h,life] of sweeps[id]){
+  const q=cam.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(axisZ,angle));
+  const pushArc=(color,s,t)=>push(slashList,18,{p:p.clone(),d:d.clone(),q,w:w*s,h:h*s,c:color,t,max:t});
+  pushArc(index++?accent:c,1,life);
+  if(potatoMode)break;
+  pushArc(0xfff6ff,.948,life*.55);
  }
- sparks(p,c,id==='katana'?25:10);
- if(id==='katana'||id==='scythe'){
-  ringAt(p,c,2.7,.48,true);
-  if(!potatoMode)triggerAbilityWorld(c,.65,id==='katana'?'galaxy-slice':'rift-scythe-slash');
+ sparks(p,c,id==='knife'?7:17);
+ if(id==='katana'||id==='scythe'||id==='longsword'){
+  ringAt(p.clone().setY(P.pos.y+.12),accent,id==='scythe'?3.6:2.6,.51,true);
+  if(!sever.active&&!potatoMode)triggerAbilityWorld(c,.46,'blade');
  }
 };
 // Cartridge effects are pooled and omitted in Potato Mode.
@@ -977,6 +1043,91 @@ function starAtlas(){
  const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;return tex;
 }
 const stars=starAtlas();
+// ID selects the sky shader. Colours also drive local lighting and attack trails.
+const signatures={
+ katana:[0,0xa865ff,0xff3eb6,5.2],pistol:[1,0xffac25,0xff483b,3.45],
+ rifle:[2,0x26beff,0x6146ff,3.2],smg:[3,0xc867ff,0xff2469,3.6],
+ shotgun:[4,0xff6028,0xffb325,3.25],sniper:[5,0xaaffff,0x2574fd,4.2],
+ lmg:[6,0xffb642,0xff3217,3.8],carbine:[7,0x38ffac,0x1e6bea,3.7],
+ burst:[8,0x7185ff,0xd94dff,4],revolver:[9,0xffd252,0xfd3514,3.85],
+ arc:[10,0x4ef6ff,0x8452ff,3.8],crossbow:[11,0xa059ff,0xff268a,4.1],
+ knife:[12,0xb5e8ff,0x5455c4,3.4],longsword:[13,0xffc347,0xff4724,4.4],
+ dualblades:[14,0x32ebff,0xff45ba,3.8],scythe:[15,0xa339ff,0xff45ac,5],
+ drake:[16,0x28baff,0x3e3ef7,4.7]
+};
+const skyHue=new THREE.Color(),skyAccent=new THREE.Color();
+// A single reusable point cloud follows the cast rather than the camera.
+// Motion is evaluated by the GPU with no per-frame allocation.
+const drift=(()=>{
+ const geometry=new THREE.BufferGeometry(),seed=rng(7834);
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(Float32Array.from({length:384*3},()=>seed()),3));
+ const mat=new THREE.ShaderMaterial({
+  uniforms:{clock:{value:0},mode:{value:0},primary:{value:skyHue},secondary:{value:skyAccent}},
+  transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,
+  vertexShader:`uniform float clock;uniform int mode;uniform vec3 primary,secondary;
+   varying vec3 tint;
+   void main(){
+    float t=clock,life=fract(position.z+t*.45),a=position.x*6.283185;
+    float radius=1.8+position.y*7.;
+    float side=position.x>.5?1.:-1.;
+    float z=3.+fract(position.z*17.39+position.x*5.21)*15.;
+    vec3 pt=vec3(cos(a)*radius,.26+life*5.,-z);
+    if(mode==15||mode==11||mode==3){
+     float spin=a+t*2.6;
+     radius=(mode==3?life:1.-life)*9.;
+     pt=vec3(cos(spin)*radius,life*3.+.1,-7.+sin(spin)*radius);
+    }else if(mode==6||mode==10||mode==4){
+     pt.y=(1.-life)*9.;
+     pt.x+=life*(mode==6?4.:.4);
+    }else if(mode==14||mode==16||mode==7||mode==0){
+     pt=vec3(side*(1.4+sin(z*.34+t)*1.25+position.y*3.),life*4.,-z);
+    }else if(mode==1||mode==2||mode==5||mode==8||mode==12){
+     pt=vec3(cos(a)*radius,1.45+sin(a)*radius*.7,-2.-life*22.);
+    }
+    vec4 eye=modelViewMatrix*vec4(pt,1.);
+    gl_Position=projectionMatrix*eye;
+    gl_PointSize=clamp((12.+position.y*27.)/max(1.,-eye.z),1.1,8.);
+    tint=mix(primary,secondary,position.y)*sin(life*3.14159)*smoothstep(0.,.24,t)*(1.-smoothstep(1.5,2.5,t));
+   }`,
+  fragmentShader:`varying vec3 tint;void main(){
+   vec2 p=gl_PointCoord-.5;
+   float d=length(p);
+   gl_FragColor=vec4(tint,1.-smoothstep(.05,.5,d));
+  }`
+ });
+ const obj=new THREE.Points(geometry,mat);obj.frustumCulled=false;obj.visible=false;scene.add(obj);
+ return obj;
+})();
+
+function castSky(id,rotation){
+ const theme=signatures[id],u=skyDome?.material?.uniforms;
+ if(!theme||!u?.signature)return;
+ const [mode,primary,secondary,life]=theme;
+ sever.forward.set(-Math.sin(rotation),0,-Math.cos(rotation));
+ sever.right.set(Math.cos(rotation),0,-Math.sin(rotation));
+ sever.active=true;sever.time=0;sever.life=life;
+ drift.position.copy(P.pos);drift.rotation.y=rotation;
+ drift.material.uniforms.mode.value=mode;
+ drift.geometry.setDrawRange(0,Q?384:158);
+ u.signature.value=mode;skyHue.setHex(primary);skyAccent.setHex(secondary);
+ violetHaze.copy(skyHue).lerp(skyAccent,.52).multiplyScalar(.34);
+ orbitLight.copy(skyHue).lerp(skyAccent,.23);
+ rimLight.copy(skyAccent).lerp(skyHue,.23);
+}
+const castAbility=abilityCutscene;
+abilityCutscene=function(title,subtitle,color,style,id=P?.w){
+ castAbility.apply(this,arguments);
+ if(!signatures[id])return;
+ castSky(id,yaw);
+ $('ultimateFlash').classList.add('ffSignature');
+};
+const castBanner=abilityBanner;
+abilityBanner=function(){ $('ultimateFlash').classList.remove('ffSignature');return castBanner.apply(this,arguments) };
+const dragonFlight=ffDragonShotFX;
+ffDragonShotFX=function(start,end){
+ castSky('drake',yaw);return dragonFlight(start,end);
+};
+
 spawnGalaxyRift=function(center,rotation){
  sever.forward.set(-Math.sin(rotation),0,-Math.cos(rotation));
  sever.right.set(Math.cos(rotation),0,-Math.sin(rotation));
@@ -992,12 +1143,14 @@ spawnGalaxyRift=function(center,rotation){
 function tickUniverse(dt){
  if(!sever.active)return;
  const u=skyDome?.material?.uniforms;
- if(!u?.riftClock||state==='menu'||state==='end'){sever.active=false;return}
+ if(!u?.riftClock||state==='menu'||state==='end'){drift.visible=false;sever.active=false;return}
  if(state==='play')sever.time+=dt;
  const t=sever.time;
+ drift.visible=t<2.5&&!potatoMode&&!reducedMotion.matches;
+ drift.material.uniforms.clock.value=t;
  const weight=Math.min(1,t/.55,Math.max(0,(sever.life-t)/1.1));
  u.riftClock.value.set(t,weight,reducedMotion.matches?0:1,potatoMode?0:1);
- if(t>=sever.life){skyStars.visible=true;sever.active=false;updateWorldLighting(true);return}
+ if(t>=sever.life){skyStars.visible=true;drift.visible=false;sever.active=false;updateWorldLighting(true);return}
  // Recompute from the map's actual day/night and weather settings, avoiding cumulative tints.
  updateWorldLighting(true);
  scene.fog.color.lerp(violetHaze,weight*.83);
@@ -1014,6 +1167,159 @@ const universeGLSL=`
  uniform vec4 riftClock;
  float dust(vec2 uv){return texture2D(cloudMap,uv).r;}
  mat2 turn(float a){float s=sin(a),c=cos(a);return mat2(c,s,-s,c);}
+ uniform int signature;
+ uniform vec3 hue,contrastHue;
+ float filament(float x,float width){
+  float d=abs(x)/width;
+  return exp(-d)*.94+exp(-d*.17)*.29;
+ }
+ float raySegment(vec2 p,vec2 a,vec2 b){
+  vec2 ab=b-a;
+  return length(p-a-ab*clamp(dot(p-a,ab)/dot(ab,ab),0.,1.));
+ }
+ vec3 signatureSky(vec3 dir,vec3 sky){
+  float phase=riftClock.x*riftClock.z,depth=dot(dir,castForward);
+  vec2 coord=vec2(atan(dot(dir,castRight),depth),asin(clamp(dir.y,-1.,1.)));
+  vec2 q=coord-vec2(signature==15?-.399:0.,.389);
+  float r=length(q),angle=atan(q.y,q.x);
+  float noiseA=dust(coord*.73+vec2(.0,phase*.027));
+  float noiseB=dust(coord*2.35+noiseA*.42-phase*.024);
+  float cloud=noiseA*.58+noiseB*.31+.11*dust(coord*8.1);
+  vec3 tone=mix(hue,contrastHue,smoothstep(.25,.75,noiseB));
+  vec3 stars=texture2D(starMap,coord*.59).rgb;
+  vec3 bg=vec3(.004,.009,.036)+tone*(.022+.47*smoothstep(.31,.82,cloud));
+  bg+=stars*(.49+.21*sin(phase*3.+cloud*32.));
+  float k=0.,hot=0.;
+  if(signature==1){
+   // Three golden sights close in on a row of miniature suns.
+   for(int i=-1;i<=1;i++){
+    vec2 u=q-vec2(float(i)*.407,.055*cos(float(i)*3.));
+    float l=length(u),a=atan(u.y,u.x);
+    float ring=.116+.12*exp(-phase*4.);
+    k+=filament(l-ring,.0025)+filament(l-ring*.81,.001)*step(.1,cos(12.*a-phase*2.));
+    hot+=exp(-l*40.)*2.+filament(min(abs(u.x),abs(u.y)),.001)*smoothstep(.07,.095,l)*(1.-smoothstep(.11,.21,l));
+   }
+  }else if(signature==2){
+   // Accelerator lanes recede toward a blue-white event horizon.
+   float spokes=sin(angle*12.);
+   float tube=fract(-log(r+.001)*1.57+phase*1.65);
+   k=(filament(spokes*r,.002)+filament((tube-.42)*r,.004))*(.28+.8*noiseB);
+   k+=filament(r-.105,.007);
+   hot=exp(-r*13.)+pow(max(0.,cos(angle*12.)),18.)*tube*.64;
+  }else if(signature==3){
+   float vortex=angle+5.2*r-phase*1.37+cloud*.83;
+   k=pow(.5+.5*cos(vortex*5.),6.)*exp(-r*1.94)*1.75;
+   hot=filament(r-.067,.007)+filament(sin(vortex*5.)*r,.003)*.55;
+   bg+=texture2D(starMap,turn(vortex-angle)*q).rgb*k;
+  }else if(signature==4){
+   // A shattered ember front with branching faults.
+   vec2 u=q+vec2(0.,.23);float d=length(u);
+   float a=atan(u.y,u.x),wave=d+.045*(noiseB-.5);
+   k=filament(wave-.33-.085*sin(phase*2.),.013)+exp(-3.*d)*cloud*2.;
+   hot=filament(d*sin(a*11.+noiseB*1.8+sin(d*25.)*.17),.005)*exp(-d*1.5);
+   bg+=contrastHue*.36*pow(max(0.,1.-dir.y),4.);
+  }else if(signature==5){
+   // Chrono Mark, two counter-rotating clock hands and sixty ticks.
+   float tick=pow(max(0.,cos(angle*60.)),8.);
+   k=filament(r-.262,.003)+filament(r-.299,.0015)+tick*smoothstep(.231,.235,r)*(1.-smoothstep(.274,.28,r));
+   k+=pow(max(0.,cos(angle*12.)),28.)*smoothstep(.19,.2,r)*(1.-smoothstep(.27,.28,r));
+   hot=filament(raySegment(q,vec2(0.),turn(phase*1.5)*vec2(0.,.221)),.004)+filament(raySegment(q,vec2(0.),turn(-phase*.4)*vec2(.155,0.)),.005);
+   bg+=hue*exp(-abs(q.y)*34.)*.6;
+  }else if(signature==6){
+   // A diagonal meteor shower.
+   vec2 u=turn(-.52)*coord;
+   float lane=floor(u.x*14.),seed=fract(sin(lane*47.6)*114.76);
+   float dx=fract(u.x*14.)-.5,dy=fract(u.y+phase*(.46+seed*.37)+seed*4.);
+   k=filament(dx,.057)*exp(-dy*6.);
+   hot=exp(-length(vec2(dx,dy*13.))*5.)*3.;
+   bg+=hue*(1.-smoothstep(0.,.43,dir.y))*(.27+cloud);
+  }else if(signature==7){
+   // Three staggered aurora curtains.
+   for(int i=0;i<3;i++){
+    float j=float(i),y=q.y+.11*sin(q.x*5.+phase+j*.67)+.07*(j-1.)+noiseB*.16;
+    float strand=dust(vec2(9.*q.x-phase*.13,.33*j));
+    k+=filament(y,.006)*.53+smoothstep(-.01,.02,y)*exp(-abs(y)*7.)*strand*.78;
+    hot+=filament(y,.002)*.34;
+   }
+  }else if(signature==8){
+   // Each corner projects a different spectral colour.
+   vec2 u=turn(phase*.27)*q;
+   for(int i=0;i<3;i++){
+    vec3 c=i==0?vec3(.08,.81,1.):i==1?vec3(1.,.09,.63):vec3(1.,.68,.07);
+    bg+=c*(filament(raySegment(u,vec2(0.,.267),vec2(.2312,-.1335)),.004)+exp(-length(u-vec2(0.,.267))*21.)*1.8);
+    bg+=c*filament(raySegment(u,vec2(0.),vec2(0.,.267)),.0018);
+    u=turn(2.0943951)*u;
+   }
+   hot=filament(r-.061,.003);
+  }else if(signature==9){
+   float d=length(q+vec2(0.,.111));
+   bg=mix(bg,vec3(.89,.174,.032),exp(-abs(dir.y)*3.1));
+   k=exp(-d*3.)*(1.+.45*noiseB)+filament(d-.184,.005);
+   hot=(1.-smoothstep(.175,.18,d))*(.67+.32*smoothstep(.08,.15,fract(q.y*28.+phase*.27)));
+   bg+=vec3(.95,.31,.08)*exp(-abs(q.y+.111)*52.);
+  }else if(signature==10){
+   // Forks meet at the same cloud base and fan out toward the horizon.
+   float y=q.y+.06;
+   for(int i=-2;i<=2;i++){
+    float j=float(i),wind=.107*(dust(vec2(y*5.+j,phase*.6))-.5)+.038*(dust(vec2(y*21.,j+phase))-.5);
+    float x=q.x-j*(.25-y*.28)-wind;
+    k+=filament(x,.0032)*(.73+.26*sin(phase*6.+j));
+    hot+=filament(x,.0013)+.52*filament(abs(x)-.149*abs(y-.04*j),.0014)*(1.-smoothstep(.08,.31,abs(y)));
+   }
+   bg+=vec3(.12,.09,.25)*noiseB;
+  }else if(signature==11){
+   vec2 u=vec2(q.x*1.65,q.y);
+   float d=length(u),a=atan(u.y,u.x);
+   float warp=d+.022*sin(a*5.+phase*2.+noiseB);
+   bg*=smoothstep(.166,.209,warp);
+   k=filament(warp-.205,.008)+filament(warp-.24,.002)+filament(abs(q.x)-.026,.0017)*smoothstep(.11,.21,d);
+   hot=pow(.5+.5*sin(a*17.+d*16.-phase*4.),6.)*exp(-abs(warp-.21)*13.);
+   bg+=texture2D(starMap,turn(phase*.16)*u*1.4).rgb*.65*exp(-d*6.);
+  }else if(signature==12){
+   float d=length(q);
+   float crescent=(1.-smoothstep(.163,.168,d))*smoothstep(.155,.161,length(q-vec2(.067,.034)));
+   bg*=.44;hot=crescent*.97;
+   for(int i=-1;i<=1;i++){
+    vec2 u=turn(.75)*q;
+    float seam=u.y-float(i)*.096+.009*(noiseB-.5);
+    k+=filament(seam,.0025)*exp(-abs(u.x)*2.3);
+   }
+  }else if(signature==13){
+   float rays=pow(max(0.,cos(16.*angle+phase*.42)),9.)+.42*pow(max(0.,sin(angle*37.-phase*.61)),12.);
+   k=(rays+.58)*exp(-abs(r-.149)*5.)+filament(r-.171,.006);
+   hot=exp(-r*11.)*1.66+filament(abs(q.x)-.013,.003)+filament(q.y-.076,.003)*(1.-smoothstep(.08,.15,abs(q.x)));
+   bg+=hue*pow(max(0.,1.-r),4.)*noiseB;
+  }else if(signature==14){
+   for(int i=-1;i<=1;i+=2){
+    float j=float(i);vec2 u=q-vec2(j*.316,.081*sin(phase+j));
+    float d=length(u);
+    vec3 light=j<0.?hue:contrastHue;
+    bg+=light*(filament(d-.102,.005)+exp(-d*9.));
+    bg+=light*filament(q.y+j*.134*sin(5.1*q.x+phase),.004);
+    hot+=exp(-d*40.);
+   }
+  }else if(signature==15){
+   // An eclipsed sun, serrated corona and lavender plasma streamers.
+   float corona=.186+.041*(noiseB-.48)+.013*sin(angle*9.+phase*2.);
+   float rays=pow(.5+.5*cos(angle*39.+phase+noiseB*5.),4.);
+   bg*=smoothstep(.182,.19,r);
+   k=exp(-abs(r-corona)*9.)*(.53+noiseB+rays)*smoothstep(.179,.19,r);
+   hot=filament(r-.187,.0045)+filament(r-.227,.0015)*rays;
+   bg+=vec3(.76,.11,.72)*exp(-abs(q.y)*55.)*smoothstep(.18,.21,r);
+  }else{
+   // Paired blue fire wings and a slit pupil.
+   vec2 u=vec2(abs(q.x),q.y);
+   float feather=fract(9.*u.x+noiseB*.35);
+   float y=u.y-.266*sin(u.x*3.9)+.166+.103*feather+.09*(noiseB-.5);
+   k=(filament(y,.009)+exp(-abs(y)*11.)*noiseB)*smoothstep(.075,.153,u.x)*(1.-smoothstep(.57,.86,u.x));
+   float eye=length(vec2(u.x,q.y*1.84));
+   hot=filament(eye-.113,.004)+exp(-eye*11.)*smoothstep(.006,.018,u.x);
+   bg+=hue*noiseB*exp(-abs(y)*4.);
+  }
+  vec3 result=bg+tone*k+mix(hue,vec3(1.),.68)*hot;
+  return mix(sky,result,riftClock.y);
+ }
+
  vec3 cosmos(vec3 dir,vec3 sky){
   float time=riftClock.x,flow=time*riftClock.z;
   float depth=dot(dir,castForward);
@@ -1150,11 +1456,11 @@ function decorateArena(){
     float field=texture2D(cloudMap,uv).r;
     float cloud=smoothstep(.51,.73,field)*smoothstep(.035,.20,n.y);
     c=mix(c,c+vec3(.27,.30,.34)*min(1.,length(h)*1.6),cloud*.32);
-    if(riftClock.y>0.)c=cosmos(normalize(p*250.-cameraPosition),c);
+    if(riftClock.y>0.){vec3 dView=normalize(p*250.-cameraPosition);if(signature==0)c=cosmos(dView,c);else c=signatureSky(dView,c);}
     gl_FragColor=vec4(c,1.);
    }`;
-  sever.active=false;
-  Object.assign(skyDome.material.uniforms,{cloudMap:{value:clouds},starMap:{value:stars},castForward:{value:sever.forward},castRight:{value:sever.right},riftClock:{value:new THREE.Vector4(0,0,0,0)}});
+  drift.visible=false;sever.active=false;
+  Object.assign(skyDome.material.uniforms,{cloudMap:{value:clouds},starMap:{value:stars},signature:{value:0},hue:{value:skyHue},contrastHue:{value:skyAccent},castForward:{value:sever.forward},castRight:{value:sever.right},riftClock:{value:new THREE.Vector4(0,0,0,0)}});
   skyDome.material.needsUpdate=true;
  }
 }
