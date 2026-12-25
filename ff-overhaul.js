@@ -187,6 +187,230 @@ function makeModel(id){
  rotor.position.set(width/2+.026,.025,rz);root.add(rotor);
  templates.set(key,root);return root;
 }
+// Blender kit shares geometry across skins. Keep procedural models available offline.
+let kit=null;
+function forgeModel(id){
+ const key='forge:'+id+':'+save.skin;
+ if(templates.has(key))return templates.get(key);
+ const root=new THREE.Group(),m=materialSet(id),f=spec(id).f;
+ root.name='forge-'+id;
+ const {shell,dark,metal,glow,core}=m;
+ // Give the recessed surfaces some light even in the night arenas.
+ shell.emissive.copy(shell.color).multiplyScalar(.23);
+ metal.metalness=.56;metal.emissive.setHex(0x192431);
+ const brass=new THREE.MeshStandardMaterial({color:0xe3a15e,metalness:.52,roughness:.31,emissive:0x301408});
+ const mesh=(g,mat,x,y,z)=>{
+  const o=new THREE.Mesh(g,mat);o.position.set(x,y,z);root.add(o);return o;
+ };
+ const part=(name,mat,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{
+  const o=mesh(kit[name].clone(),mat,x,y,z);o.scale.set(sx,sy,sz);return o;
+ };
+ const box=(mat,x,y,z,w,h,l,angle=0)=>{
+  const o=mesh(new THREE.BoxGeometry(w,h,l),mat,x,y,z);o.rotation.x=angle;return o;
+ };
+ const tube=(mat,x,y,z,r,l,axis='z',r2=r)=>{
+  const o=mesh(new THREE.CylinderGeometry(r2,r,l,20),mat,x,y,z);
+  if(axis==='z')o.rotation.x=Math.PI/2;
+  if(axis==='x')o.rotation.z=Math.PI/2;
+  return o;
+ };
+ const rim=(mat,x,y,z,r,t,side=false)=>{
+  const o=mesh(new THREE.TorusGeometry(r,t,6,28),mat,x,y,z);
+  if(side)o.rotation.y=Math.PI/2;return o;
+ };
+ const wire=(mat,pts,r)=>mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>v(...p))),16,r,6,false),mat,0,0,0);
+ const sides=[-1,1],scoped=id==='sniper'||id==='drake',short=id==='pistol'||id==='revolver';
+ if(W[id].x){
+  const kat=id==='katana',hook=id==='scythe',twin=id==='dualblades';
+  const cosmic=new THREE.MeshBasicMaterial({map:getGalaxyKatanaTexture(),side:THREE.DoubleSide});
+  const magenta=new THREE.MeshBasicMaterial({color:0xff48c6});
+  for(const x of twin?[-.43,.065]:[0]){
+   tube(dark,x,0,.144,.036,.44);
+   for(let i=0;i<12;i++){
+    const band=rim(i%4===0?brass:shell,x,0,-.035+.033*i,.036,.006);
+    band.rotation.x=i%2?.32:-.32;
+   }
+   tube(brass,x,0,.373,.042,.037);
+   tube(glow,x,0,.396,.027,.01);
+   tube(metal,x,0,-.071,.048,.085);
+   if(kat){
+    tube(dark,x,0,-.087,.115,.024);
+    rim(brass,x,0,-.087,.114,.008);rim(glow,x,0,-.072,.085,.004);
+    for(let i=0;i<8;i++)tube(brass,x+.065*Math.cos(i*.7854),.065*Math.sin(i*.7854),-.071,.008,.01);
+    part('Blade',cosmic,x,0,-.105,1,1,-f-.105);
+    part('Edge',core,x,0,-.105,1,1,-f-.105);
+    for(const s of sides){
+     wire(magenta,[[s*.017,.032,-.109],[s*.017,.042,-.63],[s*.017,.087,-1.106],[0,.219,f]],.005);
+     wire(glow,[[s*.018,-.016,-.109],[s*.018,.011,-.65],[s*.018,.05,-1.12],[0,.213,f]],.003);
+    }
+   }else if(hook){
+    tube(shell,0,0,-.61,.036,1.15);
+    for(let i=0;i<6;i++)rim(i%2?glow:metal,0,0,-.19-.139*i,.036,.006);
+    const blade=part('Hook',cosmic,0,0,-.95,1,1,1.12);blade.rotation.x=1.31;
+    for(const s of sides){
+     const edge=wire(glow,[[s*.03,.002,0],[s*.03,.069,-.42],[s*.03,.143,-.69],[s*.03,.17,-1.12]],.009);
+     edge.position.z=-.95;edge.rotation.x=1.31;
+    }
+    tube(brass,0,.094,-1.025,.083,.088,'x');tube(glow,0,.094,-1.025,.06,.1,'x');
+   }else{
+    part('Fang',metal,x,0,-.1,1,id==='longsword'?1.5:1,-f-.1);
+    for(const s of sides){
+     part('Fang',shell,x+s*.021,0,-.1,.24,.68,(-f-.1)*.86);
+     part('Fang',glow,x+s*.027,0,-.1,.09,.17,(-f-.1)*.8);
+     if(id==='longsword')part('Wing',brass,x,0,-.08,1,.84,.63).rotation.z=s*1.37;
+    }
+    box(brass,x,0,-.086,.125,.154,.027);
+   }
+  }
+  // Rotate around the grip so the edge reads across the screen.
+  root.rotation.set(hook?-.08:kat?.52:.43,hook?-.32:kat?.16:-.19,hook?-.93:kat?-.33:-.23);
+  const pivot=v(0,0,.16);root.position.copy(pivot).sub(pivot.clone().applyQuaternion(root.quaternion));
+  root.userData.cosmic=kat||hook;
+ }else{
+  part('Grip',dark);
+  for(let i=0;i<6;i++)box(shell,0,-.087-i*.026,.076+i*.006,.085,.012,.097,.19);
+  wire(metal,[[0,-.052,.04],[0,-.13,.006],[0,-.131,-.083],[0,-.044,-.11]],.009);
+  wire(brass,[[0,-.042,-.038],[0,-.084,-.026],[0,-.105,-.045]],.009);
+  if(short){
+   part('Slide',shell);
+   box(dark,0,-.045,-.17,.09,.067,.322);
+   for(const s of sides){
+    for(let i=0;i<6;i++)box(metal,s*.061,.039,.108-i*.021,.006,.075,.01,-.31);
+    box(glow,s*.061,.055,-.325,.005,.009,.171);
+   }
+   if(id==='revolver'){
+    tube(metal,0,.012,-.127,.103,.18);
+    for(let i=0;i<8;i++)tube(dark,.093*Math.cos(i*Math.PI/4),.012+.093*Math.sin(i*Math.PI/4),-.127,.016,.146);
+    rim(brass,0,.012,-.046,.101,.006);
+   }
+  }else{
+   part('Receiver',shell);part('Stock',dark);
+   const pad=({lmg:brass,carbine:metal,drake:brass,smg:dark,shotgun:dark,arc:dark})[id]||shell;
+   box(pad,0,.047,.251,.115,.038,.145);
+   for(const s of sides){
+    box(glow,s*.048,.066,.267,.006,.005,.105);
+    tube(metal,s*.055,.008,.292,.015,.008,'x');
+    tube(dark,s*.06,.008,.292,.008,.004,'x');
+    if(id==='drake')part('Wing',brass,s*.047,.072,.084,.64,.77,.52).rotation.z=s*.58;
+    if(id==='shotgun'&&s<0)for(let j=0;j<4;j++){
+     tube(brass,-.095,.081,.097-j*.051,.024,.029,'y');
+     tube(shell,-.095,.012,.097-j*.051,.023,.111,'y');
+    }
+    if(id==='arc')wire(glow,[[s*.04,.068,.31],[s*.076,.111,.12],[s*.097,.099,-.12],[s*.067,.054,-.35]],.007);
+   }
+   for(let i=0;i<5;i++)box(dark,0,.066,.218+i*.02,.079,.006,.006);
+   if(id==='lmg'){
+    tube(dark,0,-.16,-.233,.146,.31,'x');
+    for(const s of sides){rim(brass,s*.156,-.16,-.233,.116,.01,true);tube(glow,s*.157,-.16,-.233,.046,.01,'x')}
+   }else if(id!=='crossbow'&&id!=='shotgun')part('Magazine',dark,0,0,0,1,id==='smg'?1.19:.93,1);
+   const length=-f-.51;
+   if(id!=='arc')part('Shroud',id==='carbine'?metal:shell,0,.029,-.313,1,1,length);
+   for(const s of sides){
+    part('Cheek',dark,s*.074);
+    for(let i=0;i<3;i++)tube(metal,s*.082,.053,.106-i*.155,.009,.008,'x');
+    box(glow,s*.082,.023,.006,.004,.008,.158);
+    for(let i=0;i<6;i++){
+     const z=-.35-length*.123*i;
+     box(dark,s*.059,.045,z,.008,.053,length*.076,-.27);
+     box(glow,s*.064,.045,z,.003,.032,length*.034,-.27);
+    }
+   }
+   const rail=id==='burst'?metal:dark;
+   for(let i=0;i<15;i++)box(rail,0,.111,.113-i*.034,.091,.018,.023);
+   if(id==='arc'||id==='smg'){
+    tube(dark,0,.045,-.33-length/2,.08,length);
+    for(let i=0;i<8;i++)rim(i%2?glow:metal,0,.045,-.347-i*length*.122,.081,.009);
+   }
+   if(id==='shotgun'){
+    box(dark,0,-.067,-.56,.169,.083,.311);
+    for(let i=0;i<8;i++)box(metal,0,-.063,-.451-.032*i,.177,.081,.01);
+   }
+   if(id==='crossbow')for(const s of sides){
+    const points=[[0,.067,-.59],[s*.26,.077,-.68],[s*.47,.083,-.51],[s*.56,.09,-.33]];
+    wire(shell,points,.036);wire(glow,points.map(([x,y,z])=>[x,y+.034,z]),.006);
+    tube(metal,s*.56,.09,-.33,.053,.048,'y');
+    wire(core,[points[3],[s*.25,.126,-.14],[0,.134,.02]],.004);
+   }
+  }
+  const barrels=id==='shotgun'?[-.059,.059]:id==='burst'?[-.064,0,.064]:[0];
+  for(const x of barrels){
+   const r=id==='burst'?.03:short?.035:.048;
+   tube(metal,x,.045,f+.147,r*.74,.29);
+   tube(dark,x,.045,f+.058,r,.116);rim(glow,x,.045,f+.029,r,.004);
+   rim(metal,x,.045,f+.004,r*.84,.005);
+  }
+  if(scoped){
+   for(const z of [-.269,-.034])box(dark,0,.153,z,.079,.078,.061);
+   tube(dark,0,.209,-.155,.05,.495);
+   tube(shell,0,.209,-.357,.083,.142,'z',.055);
+   tube(shell,0,.209,.061,.071,.133);
+   for(const z of [-.401,-.375,.023,.052,.097])rim(z===.052?glow:metal,0,.209,z,z<0?.079:.071,.005);
+   tube(dark,0,.209,.13,.061,.015);
+   tube(new THREE.MeshBasicMaterial({map:getGalaxyKatanaTexture()}),0,.209,.139,.052,.003);
+   rim(brass,0,.209,.141,.055,.003);
+   tube(metal,0,.267,-.16,.043,.069,'y');tube(dark,0,.302,-.16,.047,.024,'y');
+   if(id==='drake')for(const s of sides)for(let i=0;i<4;i++)part('Wing',i===0?brass:shell,s*.043,.077,-.39-i*.13,.8,.77-i*.088,.59).rotation.z=s*.61;
+  }else if(short){
+   for(const s of sides)box(glow,s*.036,.111,.115,.016,.031,.029);
+   box(core,0,.114,-.387,.012,.033,.022);
+  }else{
+   box(dark,0,.132,-.059,.129,.033,.105);
+   rim(id==='burst'?brass:metal,0,.189,-.059,.059,.011);rim(dark,0,.189,-.04,.059,.01);
+   for(const s of sides)box(glow,s*.051,.152,-.029,.012,.019,.008);
+   tube(core,0,.189,-.06,.004,.003);
+  }
+ }
+ mergeStaticMeshes(root);
+ if(id==='katana'||id==='scythe'){
+  // Feathered light along the cutting edge, batched into one ribbon.
+  const hook=id==='scythe',verts=[],uv=[],indices=[];
+  const path=hook?[[0,0],[-.42,.069],[-.69,.143],[-1.12,.17]]:[[-.105,-.035],[-.627,-.018],[-1.12,.023],[-1.35,.105],[-1.48,.22]];
+  for(let i=0;i<path.length;i++){
+   const [z,y]=path[i],width=i===path.length-1?.025:.135;
+   for(const s of [-1,1]){verts.push(-.021,y+s*width,z);uv.push(i/(path.length-1),s)}
+   const j=i*2;if(i)indices.push(j-2,j-1,j,j,j-1,j+1);
+  }
+  const geom=new THREE.BufferGeometry();
+  geom.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+  geom.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geom.setIndex(indices);
+  const ribbon=mesh(geom,new THREE.ShaderMaterial({
+   uniforms:{time:{value:0}},transparent:true,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,
+   vertexShader:'varying vec2 coord;void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`varying vec2 coord;uniform float time;
+    void main(){
+     float u=coord.x, d=abs(coord.y);
+     float wave=sin(22.*u-time*3.);
+     float halo=pow(max(0.,1.-d),3.)*(.68+.22*wave);
+     float filament=exp(-80.*abs(coord.y+.29+.12*wave));
+     vec3 tint=mix(vec3(.27,.05,1.),vec3(1.,.06,.57),.5+.5*sin(time+u*8.));
+     gl_FragColor=vec4(tint*(halo+filament)+vec3(.75,.69,1.)*exp(-19.*d),smoothstep(0.,.12,u));
+    }`
+  }),0,0,hook?-.95:0);
+  if(hook)ribbon.rotation.x=1.31;
+  ribbon.name='edge-light';
+ }
+
+ templates.set(key,root);return root;
+}
+if(THREE.GLTFLoader)new THREE.GLTFLoader().load('forge.glb?v=1',({scene})=>{
+ const parts={};
+ scene.traverse(o=>{
+  if(!o.isMesh)return;
+  const g=o.geometry,p=g.attributes.position,uv=[];
+  for(let i=0;i<p.count;i++)uv.push(-p.getZ(i),p.getY(i)*3+.24);
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  parts[o.name]=g;
+ });
+ if(!'Blade Edge Fang Hook Wing Grip Magazine Slide Shroud Receiver Stock Cheek'.split(' ').every(n=>parts[n]))return;
+ kit=parts;
+ if(gun&&P&&P.w&&gun.userData.ffModel){
+  const model=forgeModel(P.w).clone(true);
+  if(W[P.w].x){const gloves=gun.children.find(o=>o!==gun.userData.ffModel);if(gloves){gloves.position.copy(model.position);gloves.rotation.copy(model.rotation);gloves.rotation.z=0}}
+  gun.remove(gun.userData.ffModel);gun.add(model);
+  gun.userData.ffModel=model;gun.userData.ffRotor=null;
+ }
+},undefined,()=>console.warn('Using procedural Flagfall models'));
+
 function hands(id){
  const team=P?.team||'blue',key=id+':'+team;
  if(!handsCache.has(key)){
@@ -201,12 +425,23 @@ mkGun=function(id){
  if(gun)cam.remove(gun);
  gun=new THREE.Group();gun.userData.visualIndex=Object.keys(W).indexOf(id);
  gun.userData.muzzlePoint=v(0,.045,spec(id).f);
- const model=makeModel(id).clone(true);gun.add(model,hands(id));
+ const model=(kit?forgeModel(id):makeModel(id)).clone(true);const gloves=hands(id);
+ if(kit&&W[id].x){gloves.position.copy(model.position);gloves.rotation.copy(model.rotation);gloves.rotation.z=0}
+ gun.add(model,gloves);
  gun.userData.ffModel=model;gun.userData.ffRotor=model.getObjectByName('ff-rotor');
  gun.position.set(.31,-.35,-.78);cam.add(gun);weaponEquipT=.34;
 };
 refreshCosmeticSurfaces=function(){};
 animateVisualDecorations=function(now){
+ if(gun?.userData.ffModel?.userData.cosmic){
+  const light=gun.userData.ffModel.getObjectByName('edge-light');
+  light.visible=!potatoMode;
+  light.material.uniforms.time.value=now*.001;
+  if(potatoMode)return;
+  const map=getGalaxyKatanaTexture();
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.offset.set((now*.00007)%1,Math.sin(now*.00063)*.07);
+ }
  if(!gun?.userData.ffRotor)return;
  const rotor=gun.userData.ffRotor;
  if(potatoMode){rotor.visible=false;return}
