@@ -501,7 +501,7 @@ function batch(geometry,n){
  const obj=new THREE.InstancedMesh(geometry,mat,n);obj.count=0;obj.frustumCulled=false;scene.add(obj);
  return obj;
 }
-const beams=batch(new THREE.CylinderGeometry(1,1,1,6,1,true),32);
+const beams=batch(new THREE.CylinderGeometry(1,1,1,6,1,true),64);
 const rings=batch(new THREE.RingGeometry(.80,1,32),24);
 const flashes=batch(new THREE.OctahedronGeometry(1,0),20);
 const slashes=batch(new THREE.RingGeometry(.87,1,48,1,-.18,Math.PI*1.22),18);
@@ -514,11 +514,13 @@ function ringAt(p,c,size,life=.25,floor=false){
 }
 function beamAt(a,b,c,width=.028,life=.12){
  if(a.distanceToSquared(b)<.001)return;
- push(beamList,32,{a:a.clone(),b:b.clone(),c,width,t:life,max:life});
+ push(beamList,64,{a:a.clone(),b:b.clone(),c,width,t:life,max:life});
 }
 tracer=function(sh,a,b){
  const c=spec(sh?.w).c;
- beamAt(a,b,c,sh?.w==='sniper'?.037:.021,.13);
+ const heavy=sh?.w==='sniper'||sh?.w==='drake',radius=heavy?.047:.023;
+ beamAt(a,b,c,radius,heavy?.22:.125);
+ if(!potatoMode)beamAt(a,b,0xe4faff,radius*.46,.082);
 };
 muzzleVFX=function(origin,direction,weapon){
  const c=spec(weapon).c,p=origin.clone().addScaledVector(direction,.10);
@@ -528,6 +530,13 @@ muzzleVFX=function(origin,direction,weapon){
 };
 addImpactVFX=function(p,c=0x8feaff,head=false){
  ringAt(p,head?0xffdf8e:c,head?1.05:.53,head?.28:.18);
+ if(!potatoMode){
+  ringAt(p,0xfff5e2,.26,.095);
+  for(let i=0;i<(head?4:2);i++){
+   const theta=i*2.4+p.z;
+   beamAt(p,p.clone().add(v(Math.cos(theta)*.38,.19+i*.13,Math.sin(theta)*.38)),0xffb960,.015,.108);
+  }
+ }
  sparks(p,head?0xffdf8e:c,head?7:3);
 };
 eliminationVFX=function(p,c){
@@ -635,22 +644,22 @@ const originalAdapt=adaptPerformance;
 let shadowTick=0,qualityWindow=0,qualityFrames=0,qualityCeiling=1.35,qualityGood=0,qualityMode='';
 R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=true;
 adaptPerformance=function(dt,realDt=dt){
- originalAdapt(dt,Math.min(realDt,.5));updateBatches(dt);
+ originalAdapt(dt,realDt);updateBatches(dt);tickUniverse(dt);
  // Adjust the rendering budget gradually during sustained slow frames.
  const mode=potatoMode?'potato':Q?'high':'smooth';
  if(mode!==qualityMode){qualityMode=mode;qualityCeiling=potatoMode?.72:Q?1.35:1.3;qualityWindow=qualityFrames=qualityGood=0}
- if(state==='play'&&!document.hidden){
+ if(Q&&!potatoMode&&state==='play'&&!document.hidden&&realDt<.5){
   qualityWindow+=realDt;qualityFrames++;
   if(qualityWindow>=2.5){
-   const fps=qualityFrames/qualityWindow,minimum=potatoMode?.30:.48,maximum=potatoMode?.72:Q?1.35:1.3;
+   const fps=qualityFrames/qualityWindow,minimum=.54,maximum=1.35;
    if(fps<43){qualityCeiling=Math.max(minimum,qualityCeiling-.10);qualityGood=0}
    else if(fps>57){if(++qualityGood>=3){qualityCeiling=Math.min(maximum,qualityCeiling+.04);qualityGood=0}}
    else qualityGood=0;
    qualityWindow=qualityFrames=0;
   }
  }
- const desired=Math.min(devicePixelRatio||1,qualityCeiling,potatoMode?potatoRatio:Q?1.35:smoothPixelRatio);
- if(Math.abs(R.getPixelRatio()-desired)>.015){
+ const desired=Math.min(devicePixelRatio||1,qualityCeiling);
+ if(Q&&!potatoMode&&Math.abs(R.getPixelRatio()-desired)>.015){
   R.setPixelRatio(desired);if(comp&&comp.setPixelRatio)comp.setPixelRatio(desired);
  }
  shadowTick-=dt;
@@ -744,25 +753,6 @@ botMesh3=function(team,variant=0){
  world.add(g);return g;
 };
 
-// Preserve the vehicle boost and add a compact, shared set of exterior details.
-function dressVehicles(){
- const dark=new THREE.MeshStandardMaterial({color:0x172234,metalness:.7,roughness:.32});
- const lights=[0x4bbaff,0xff7955,0xb97aff,0x58e4b5].map(c=>new THREE.MeshStandardMaterial({
-  color:c,emissive:c,emissiveIntensity:1.15,metalness:.3,roughness:.3
- }));
- for(let i=0;i<cars.length;i++){
-  const c=cars[i];if(c.g.userData.ffTrim)continue;c.g.userData.ffTrim=true;
-  const g=new THREE.Group(),light=lights[i%lights.length];
-  const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o)};
-  box(2.25,.07,.40,0,1.30,1.95,dark);box(2.16,.025,.055,0,1.35,2.13,light);
-  for(const side of [-1,1]){
-   box(.075,.37,.14,side*.76,1.10,1.95,dark);
-   box(.04,.055,3.15,side*1.13,.42,0,light);
-   box(.055,.07,.46,side*.89,.48,-2.11,light);
-  }
-  box(2.15,.07,.26,0,.30,-2.18,dark);mergeStaticMeshes(g);c.g.add(g);
- }
-}
 const oldDrive=drive;
 let exhaustTick=0;
 drive=function(dt){
@@ -775,7 +765,11 @@ drive=function(dt){
  if(fw>cap){const cut=(fw-cap)*(boost?1:Math.min(1,dt*4));c.vx-=fx*cut;c.vz-=fz*cut;c.sp=fw-cut}
  if(boost&&!potatoMode&&(exhaustTick-=dt)<=0){
   exhaustTick=.085;
-  sparks(v(c.pos.x-fx*2.2,.48,c.pos.z-fz*2.2),0x65bdff,5);
+  for(const side of [-.685,.685]){
+   const p=v(c.pos.x-fx*2.46-fz*side,.448,c.pos.z-fz*2.46+fx*side);
+   beamAt(p,p.clone().add(v(-fx*1.3,.02,-fz*1.3)),0x70daff,.041,.09);
+   sparks(p,0x65bdff,2);
+  }
  }
 };
 // Mirrored lane entrances and cover use the same wall registry as the rest of the arena.
@@ -960,10 +954,127 @@ function cloudTexture(){
  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.magFilter=tex.minFilter=THREE.LinearFilter;tex.needsUpdate=true;return tex;
 }
 const clouds=cloudTexture();
+// The tear faces the cast direction and stays in world space when the player turns.
+const sever={time:0,life:5.2,active:false,forward:v(),right:v()};
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function starAtlas(){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;
+ const ctx=canvas.getContext('2d'),rand=rng(73109);
+ ctx.fillStyle='#000';ctx.fillRect(0,0,1024,1024);ctx.globalCompositeOperation='lighter';
+ const colors=['#99cbff','#ffcdfa','#c7c2ff','#ffdcaa','#ffffff'];
+ for(let i=0;i<6700;i++){
+  const x=rand()*1024,y=rand()*1024,r=.55+Math.pow(rand(),8)*1.75;
+  const color=colors[i%5];ctx.fillStyle=color;ctx.globalAlpha=.18+rand()*.78;
+  ctx.fillRect(x,y,r,r);
+  if(i%73===0){
+   ctx.globalAlpha=.85;
+   const glow=ctx.createRadialGradient(x,y,0,x,y,9);
+   glow.addColorStop(0,color);glow.addColorStop(.22,'#8578ff88');glow.addColorStop(1,'#3311ff00');
+   ctx.fillStyle=glow;ctx.fillRect(x-9,y-9,18,18);
+   ctx.fillStyle='#e5faff';ctx.fillRect(x-.37,y-4,.74,8);ctx.fillRect(x-4,y-.37,8,.74);
+  }
+ }
+ const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;return tex;
+}
+const stars=starAtlas();
+spawnGalaxyRift=function(center,rotation){
+ sever.forward.set(-Math.sin(rotation),0,-Math.cos(rotation));
+ sever.right.set(Math.cos(rotation),0,-Math.sin(rotation));
+ sever.active=true;sever.time=0;
+ // World-space strands race outward with the hit. Reuse the combat batches.
+ const base=P.pos.clone();base.y+=1.15;
+ for(let i=-2;i<=2;i++){
+  const p=base.clone().addScaledVector(sever.forward,3).addScaledVector(sever.right,i*.45);
+  const end=base.clone().addScaledVector(sever.forward,49).addScaledVector(sever.right,i*3.5);
+  end.y=3.2+i*1.24;beamAt(p,end,i===0?0xfff8ff:i%2?0xff45bc:0x683aff,i===0?.068:.038,.52);
+ }
+};
+function tickUniverse(dt){
+ if(!sever.active)return;
+ const u=skyDome?.material?.uniforms;
+ if(!u?.riftClock||state==='menu'||state==='end'){sever.active=false;return}
+ if(state==='play')sever.time+=dt;
+ const t=sever.time;
+ const weight=Math.min(1,t/.55,Math.max(0,(sever.life-t)/1.1));
+ u.riftClock.value.set(t,weight,reducedMotion.matches?0:1,potatoMode?0:1);
+ if(t>=sever.life){skyStars.visible=true;sever.active=false;updateWorldLighting(true);return}
+ // Recompute from the map's actual day/night and weather settings, avoiding cumulative tints.
+ updateWorldLighting(true);
+ scene.fog.color.lerp(violetHaze,weight*.83);
+ hemiLight.color.lerp(orbitLight,weight*.85);
+ sunLight.color.lerp(rimLight,weight*.83);
+ sunLight.intensity*=1-.55*weight;
+ if(weight>.38){skyStars.visible=sunOrb.visible=sunHalo.visible=moonOrb.visible=false}
+
+}
+const violetHaze=new THREE.Color(0x432061),orbitLight=new THREE.Color(0x9785ff),rimLight=new THREE.Color(0xfd69ca);
+const universeGLSL=`
+ uniform sampler2D starMap;
+ uniform vec3 castForward,castRight;
+ uniform vec4 riftClock;
+ float dust(vec2 uv){return texture2D(cloudMap,uv).r;}
+ mat2 turn(float a){float s=sin(a),c=cos(a);return mat2(c,s,-s,c);}
+ vec3 cosmos(vec3 dir,vec3 sky){
+  float time=riftClock.x,flow=time*riftClock.z;
+  float depth=dot(dir,castForward);
+  vec2 q=vec2(dot(dir,castRight),dir.y)/max(.14,depth);
+  vec2 uv=vec2(atan(dot(dir,castRight),depth),asin(clamp(dir.y,-1.,1.)));
+  vec2 st=uv*.58;
+  float f=dust(st+vec2(.09,.02*flow));
+  float gas=f*.65+.25*dust(st*3.8+f*.42)+.1*dust(st*13.0);
+  float band=exp(-abs(uv.y-.34+.22*sin(uv.x*2.1)+.6*(gas-.52))*3.8);
+  vec3 neb=mix(vec3(.035,.09,.57),vec3(.97,.06,.48),smoothstep(.28,.72,f));
+  vec3 space=vec3(.007,.004,.041)+neb*(.11+band*1.25)*smoothstep(.23,.81,gas);
+  vec3 specks=texture2D(starMap,st).rgb;
+  if(riftClock.w>.5)specks+=texture2D(starMap,st*1.72+flow*.002).rgb*.62;
+  space+=specks*(.84+.28*sin(6.*flow+70.*f));
+  if(depth>.20){
+   // Inclined spiral arms, dark dust channels, and the accretion disc.
+   vec2 a=turn(.29)*(q-vec2(-.103,.39));
+   a.y*=2.24;
+   float r=length(a),angle=atan(a.y,a.x);
+   vec2 p=turn(4.8*log(1.+r)-flow*.15)*a;
+   float mottling=dust(p*.85+.52)*.61+dust(p*3.)*.29+dust(p*10.)*.1;
+   float arms=pow(.5+.5*cos(3.*angle-15.*log(1.+r)+flow*.55+6.*mottling),2.);
+   float clouds=exp(-2.95*r)*(.38+arms*1.8)*smoothstep(.16,.68,mottling);
+   vec3 plasma=mix(vec3(.18,.12,1.),vec3(1.,.17,.62),smoothstep(.18,.7,mottling));
+   space+=plasma*clouds*1.8+vec3(.99,.59,.87)*exp(-r*9.)*1.5;
+   space+=texture2D(starMap,p*.83).rgb*clouds*2.3;
+   space+=vec3(1.,.75,.96)*exp(-abs(r-.123)*86.)*1.8;
+   float core=length(q-vec2(-.103,.39));
+   space=mix(vec3(.008,.001,.026),space,smoothstep(.046,.052,core));
+   space+=vec3(.92,.63,1.)*exp(-abs(core-.052)*175.);
+   // Ringed planet, lit from the galactic centre. The far arc is occluded by the planet.
+   vec2 b=turn(-.31)*(q-vec2(-.641,.435));
+   float planet=length(b)/.133;
+   float ring=length(vec2(b.x,b.y*4.8));
+   float ice=smoothstep(.164,.17,ring)*(1.-smoothstep(.245,.25,ring));
+   ice*=.35+.32*sin(ring*525.)+.28*smoothstep(.209,.211,ring);
+   space+=vec3(.28,.37,1.)*exp(-abs(planet-1.)*7.)*.7;
+   if(planet<1.){
+    vec3 n=vec3(b/.133,sqrt(max(0.,1.-planet*planet)));
+    float k=max(0.,dot(n,normalize(vec3(.97,-.23,-.39))));
+    float swirl=dust(vec2(n.x*.15+flow*.01,n.y*1.24));
+    space=vec3(.017,.009,.062)+mix(vec3(.24,.09,.6),vec3(.68,.73,1.),swirl)*k;
+    space+=vec3(.35,.63,1.)*pow(planet,15.)*(k+.08);
+   }
+   if(planet>1.||b.y<0.)space+=vec3(.66,.55,1.)*ice;
+   vec2 moon=q-vec2(.635,.28);
+   float m=length(moon);
+   space=mix(vec3(.04,.018,.09)+vec3(.97,.32,.74)*smoothstep(.019,.058,-moon.x),space,smoothstep(.055,.058,m));
+   space+=vec3(.85,.22,.73)*exp(-abs(m-.057)*101.)*.46;
+  }
+  float gap=abs(uv.y-.32-.23*uv.x+.034*(f-.5));
+  float border=2.8*smoothstep(0.,1.2,time);
+  float edge=exp(-abs(gap-border)*68.)+exp(-abs(gap-border)*11.)*.46;
+  float mask=(1.-smoothstep(border,border+.056,gap))*min(1.,riftClock.y*1.85);
+  return mix(sky,space,mask)+vec3(.74,.32,1.)*edge*riftClock.z;
+ }`;
+
 function decorateArena(){
  if(!world||world.userData.ffPolished)return;
  world.userData.ffPolished=true;
- dressVehicles();if(M.seed===99)skyline();
+ if(M.seed===99)skyline();
  if(!world.userData.district)buildDistricts();
  const tex=asphaltTexture(),roadMat=new THREE.MeshStandardMaterial({
   map:tex,bumpMap:tex,bumpScale:.035,roughness:.92,metalness:.07
@@ -1028,6 +1139,7 @@ function decorateArena(){
  if(skyDome?.material){
   skyDome.material.fragmentShader=`
    uniform vec3 t,h,s; uniform sampler2D cloudMap; varying vec3 p;
+   ${universeGLSL}
    void main(){
     vec3 n=normalize(p);
     float k=pow(clamp(n.y,0.,1.),.52);
@@ -1038,9 +1150,11 @@ function decorateArena(){
     float field=texture2D(cloudMap,uv).r;
     float cloud=smoothstep(.51,.73,field)*smoothstep(.035,.20,n.y);
     c=mix(c,c+vec3(.27,.30,.34)*min(1.,length(h)*1.6),cloud*.32);
+    if(riftClock.y>0.)c=cosmos(normalize(p*250.-cameraPosition),c);
     gl_FragColor=vec4(c,1.);
    }`;
-  skyDome.material.uniforms.cloudMap={value:clouds};
+  sever.active=false;
+  Object.assign(skyDome.material.uniforms,{cloudMap:{value:clouds},starMap:{value:stars},castForward:{value:sever.forward},castRight:{value:sever.right},riftClock:{value:new THREE.Vector4(0,0,0,0)}});
   skyDome.material.needsUpdate=true;
  }
 }
