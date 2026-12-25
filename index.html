@@ -3708,7 +3708,7 @@ function meleeWeaponVFX(id){
  }
 }
 function galaxySever(fromWeapon=false){
- const forward=dir();forward.y=0;forward.normalize();const origin=P.pos.clone();const center=origin.clone().addScaledVector(forward,46);center.y=27;
+ const forward=dir();forward.y=0;forward.normalize();const origin=P.pos.clone();const center=origin.clone().addScaledVector(forward,46);center.y=origin.y+16;
  spawnGalaxyRift(center,yaw);addAbilitySlash(origin.clone().add(V(0,3,0)),forward,0xe75bff,52,12,1.35);addShockwave(origin.clone().addScaledVector(forward,18),0xff68cf,31,1.15);sparks(center,0xa34bff,38);sparks(center,0xff83dc,30);
  let hits=0;for(const e of ents){if(!e.alive||e.team===P.team)continue;const rel=e.pos.clone().sub(origin);const along=rel.dot(forward);const side=Math.abs(rel.x*forward.z-rel.z*forward.x);if(along>1&&along<50&&side<5.2+along*.035){hurt(e,190,P,false);hits++}}
  for(const m of walls.slice()){if(m.userData.hp===undefined)continue;const wp=m.getWorldPosition(V());const rel=wp.clone().sub(origin);const along=rel.dot(forward);const side=Math.abs(rel.x*forward.z-rel.z*forward.x);if(along>1&&along<48&&side<3.8)dmgProp(m,600)}
@@ -4177,5 +4177,5 @@ rollLobby();menu();preview();bindMobileControls();ffInitPlaytimeRewards();reques
  <h2 id="ffDiscordTitle">Discord</h2><p>The community invite has not been configured yet. The site owner can add an invite URL in account-config.js.</p>
  <button id="ffDiscordClose" type="button">Close</button>
 </dialog>
-<script src="online.js?v=operators1"></script><link rel="stylesheet" href="ff-overhaul.css?v=24rooms"><script src="ff-overhaul.js?v=operators1"></script>
+<script src="online.js?v=operators1"></script><link rel="stylesheet" href="ff-overhaul.css?v=24rooms"><script src="ff-overhaul.js?v=sever27"></script>
 </body></html>

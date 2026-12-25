@@ -1026,9 +1026,116 @@ const drift=(()=>{
  return obj;
 })();
 
+// Galaxy Sever uses two depth-tested surfaces. The disc travels out of the
+// cut along the cast axis and then contracts around its own fixed centre.
+const breach=(()=>{
+ const plane=new THREE.PlaneGeometry(2,2),anchor=v();
+ const time={value:0},motion={value:1},quality={value:1};
+ function layer(order,body){
+  const material=new THREE.ShaderMaterial({
+   transparent:true,depthWrite:false,side:THREE.DoubleSide,
+   uniforms:{time,motion,quality,gasMap:{value:clouds},starMap:{value:stars}},
+   vertexShader:`varying vec2 p;
+    void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec2 p;
+    uniform float time,motion,quality;
+    uniform sampler2D gasMap,starMap;
+    mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+    float noiseAt(vec2 uv){return texture2D(gasMap,uv).r;}
+    float glow(float x,float w){return exp(-abs(x)/w);}
+    void emitLight(vec3 rgb,float opacity){
+     float a=clamp(max(opacity,max(rgb.r,max(rgb.g,rgb.b))),0.,1.);
+     gl_FragColor=vec4(rgb/max(a,.001),a);
+    }
+    void main(){${body}}`
+  });
+  const mesh=new THREE.Mesh(plane,material);
+  mesh.renderOrder=order;mesh.visible=false;scene.add(mesh);return mesh;
+ }
+ const tear=layer(2,`
+  float t=time,open=smoothstep(.08,.89,t)*(1.-smoothstep(1.33,2.58,t));
+  vec2 q=rot(-.48)*p;
+  float x=abs(q.x),tip=.94*smoothstep(0.,.43,t)*(1.-smoothstep(1.94,2.65,t));
+  float taper=max(0.,1.-pow(x/max(tip,.001),1.6));
+  float n=noiseAt(vec2(q.x*1.5,.03*t*motion))-.5;
+  float j=noiseAt(vec2(q.x*6.4,.06*t*motion))-.5;
+  float y=q.y-(n*.065+j*.024)*taper;
+  float gap=abs(y)-taper*(.014+open*(.202+.084*n+.026*j));
+  float rim=glow(gap,.006)+.49*glow(gap,.043);
+  float inner=1.-smoothstep(-.007,.007,gap);
+  vec2 s=vec2(q.x*.47,y/(.16+open))+.04*t*motion;
+  vec3 stars=texture2D(starMap,s).rgb;
+  vec3 inside=vec3(.006,.001,.03)+stars+vec3(.25,.035,.55)*pow(noiseAt(s*1.7),3.);
+  vec3 hot=mix(vec3(.26,.23,1.),vec3(1.,.046,.55),smoothstep(-.13,.13,y+n*.13));
+  vec3 rgb=inside*inner+hot*rim+vec3(.94,.83,1.)*glow(gap,.0037);
+  float fade=(1.-smoothstep(tip,tip+.028,x))*smoothstep(0.,.09,t)*(1.-smoothstep(2.14,2.65,t));
+  emitLight(rgb*fade,inner*fade);
+ `);
+ const galaxy=layer(3,`
+  float t=time,birth=smoothstep(.49,1.68,t),fall=smoothstep(2.52,3.66,t);
+  float radius=max(.013,birth*(1.-fall*fall));
+  float spin=motion*(t*.61+fall*2.6);
+  vec2 q=rot(.27)*p;
+  q.y*=1.76-.28*birth;
+  float d=length(p),r=length(q)/radius;
+  vec3 rgb=vec3(0.);
+  float alpha=0.;
+  if(r<1. && t<3.67){
+   vec2 z=q/radius;
+   float twist=5.7*log(1.+r*1.8)-spin;
+   vec2 spiral=rot(twist)*z;
+   float n=noiseAt(spiral*.61+.53),grain=noiseAt(spiral*2.65+.21);
+   if(quality>.5)grain=.68*grain+.32*noiseAt(spiral*9.);
+   float a=atan(spiral.y,spiral.x+.00001);
+   float arm=.5+.5*cos(a*3.+(n-.5)*3.2);
+   float fog=smoothstep(.14,.79,n*.62+grain*.38);
+   float dust=.24+1.28*pow(arm,2.4)+.36*pow(.5+.5*cos(6.*a+grain*4.),5.);
+   float mass=(1.-smoothstep(.52,.98,r))*exp(-1.44*r)*fog*dust;
+   vec3 hue=mix(vec3(.14,.18,1.),vec3(1.,.04,.48),smoothstep(.23,.8,n*.63+arm*.37));
+   vec3 stars=texture2D(starMap,rot(-spin)*z*.54).rgb;
+   if(quality>.5)stars+=texture2D(starMap,spiral*.7).rgb*.66;
+   rgb=(hue*2.2+vec3(.35,.25,.66)*grain+stars*4.)*mass;
+   rgb+=vec3(.95,.63,1.)*exp(-r*8.)*1.75;
+   rgb+=vec3(1.,.5,.82)*glow(r-.13,.009)*.88;
+   float eye=d/radius;
+   rgb*=smoothstep(.042,.058,eye);
+   rgb+=vec3(.99,.76,1.)*glow(eye-.053,.006)*1.45;
+   alpha=(1.-smoothstep(.11,.84,r))*.91;
+  }
+  float appear=smoothstep(.48,.82,t);
+  rgb*=appear;alpha*=appear;
+  // Faint filaments follow the collapsing outer edge into the singularity.
+  float pull=smoothstep(2.54,3.08,t)*(1.-smoothstep(3.49,3.69,t));
+  float rays=pow(.5+.5*cos(atan(q.y,q.x+.00001)*32.+length(q)*8.+spin*2.),16.);
+  rgb+=vec3(.45,.37,1.)*rays*pull*glow(length(q)-radius*.77,.097);
+  float flash=glow(t-3.66,.115)*(.27+.73*motion);
+  rgb+=vec3(1.,.77,.97)*flash*(3.*exp(-d*12.)+glow(p.y,.009)*exp(-abs(p.x)*4.));
+  float echo=clamp((t-3.66)/.82,0.,1.);
+  float ring=glow(length(q)-.93*sqrt(echo),.009+echo*.02)*step(3.66,t);
+  rgb+=vec3(.65,.29,1.)*ring*(1.-echo)*motion;
+  emitLight(rgb,alpha);
+ `);
+ function hide(){tear.visible=galaxy.visible=false}
+ function start(center,rotation){
+  anchor.copy(center);
+  tear.position.copy(anchor);tear.rotation.y=galaxy.rotation.y=rotation;
+  tear.scale.setScalar(28);galaxy.scale.setScalar(21);
+  tick(0);
+ }
+ function tick(t){
+  time.value=t;motion.value=reducedMotion.matches?0:1;quality.value=potatoMode?0:1;
+  tear.visible=t<2.65;galaxy.visible=t>.48&&t<4.48;
+  const f=THREE.MathUtils.smoothstep(t,.48,1.68);
+  galaxy.position.copy(anchor).addScaledVector(sever.forward,-(1+10*f));
+  galaxy.position.y-=3.6*f;
+ }
+ return {start,tick,hide};
+})();
+
 function castSky(id,rotation){
  const theme=signatures[id],u=skyDome?.material?.uniforms;
  if(!theme||!u?.signature)return;
+ if(id!=='katana')breach.hide();
  const [mode,primary,secondary,life]=theme;
  sever.forward.set(-Math.sin(rotation),0,-Math.cos(rotation));
  sever.right.set(Math.cos(rotation),0,-Math.sin(rotation));
@@ -1066,9 +1173,8 @@ ffDragonShotFX=function(start,end){
 };
 
 spawnGalaxyRift=function(center,rotation){
- sever.forward.set(-Math.sin(rotation),0,-Math.cos(rotation));
- sever.right.set(Math.cos(rotation),0,-Math.sin(rotation));
- sever.active=true;sever.time=0;
+ castSky('katana',rotation);
+ breach.start(center,rotation);
  // World-space strands race outward with the hit. Reuse the combat batches.
  const base=P.pos.clone();base.y+=1.15;
  for(let i=-2;i<=2;i++){
@@ -1080,14 +1186,15 @@ spawnGalaxyRift=function(center,rotation){
 function tickUniverse(dt){
  if(!sever.active)return;
  const u=skyDome?.material?.uniforms;
- if(!u?.riftClock||state==='menu'||state==='end'){drift.visible=false;sever.active=false;return}
+ if(!u?.riftClock||state==='menu'||state==='end'){breach.hide();drift.visible=false;sever.active=false;return}
  if(state==='play')sever.time+=dt;
  const t=sever.time;
+ if(u.signature.value===0)breach.tick(t);
  drift.visible=t<2.5&&!potatoMode&&!reducedMotion.matches;
  drift.material.uniforms.clock.value=t;
  const weight=Math.min(1,t/.55,Math.max(0,(sever.life-t)/1.1));
  u.riftClock.value.set(t,weight,reducedMotion.matches?0:1,potatoMode?0:1);
- if(t>=sever.life){skyStars.visible=true;drift.visible=false;sever.active=false;updateWorldLighting(true);return}
+ if(t>=sever.life){skyStars.visible=true;breach.hide();drift.visible=false;sever.active=false;updateWorldLighting(true);return}
  // Recompute from the map's actual day/night and weather settings, avoiding cumulative tints.
  updateWorldLighting(true);
  scene.fog.color.lerp(violetHaze,weight*.83);
@@ -1311,21 +1418,6 @@ const universeGLSL=`
   if(riftClock.w>.5)specks+=texture2D(starMap,st*1.72+flow*.002).rgb*.62;
   space+=specks*(.84+.28*sin(6.*flow+70.*f));
   if(depth>.20){
-   // Inclined spiral arms, dark dust channels, and the accretion disc.
-   vec2 a=turn(.29)*(q-vec2(-.103,.39));
-   a.y*=2.24;
-   float r=length(a),angle=atan(a.y,a.x);
-   vec2 p=turn(4.8*log(1.+r)-flow*.15)*a;
-   float mottling=dust(p*.85+.52)*.61+dust(p*3.)*.29+dust(p*10.)*.1;
-   float arms=pow(.5+.5*cos(3.*angle-15.*log(1.+r)+flow*.55+6.*mottling),2.);
-   float clouds=exp(-2.95*r)*(.38+arms*1.8)*smoothstep(.16,.68,mottling);
-   vec3 plasma=mix(vec3(.18,.12,1.),vec3(1.,.17,.62),smoothstep(.18,.7,mottling));
-   space+=plasma*clouds*1.8+vec3(.99,.59,.87)*exp(-r*9.)*1.5;
-   space+=texture2D(starMap,p*.83).rgb*clouds*2.3;
-   space+=vec3(1.,.75,.96)*exp(-abs(r-.123)*86.)*1.8;
-   float core=length(q-vec2(-.103,.39));
-   space=mix(vec3(.008,.001,.026),space,smoothstep(.046,.052,core));
-   space+=vec3(.92,.63,1.)*exp(-abs(core-.052)*175.);
    // Ringed planet, lit from the galactic centre. The far arc is occluded by the planet.
    vec2 b=turn(-.31)*(q-vec2(-.641,.435));
    float planet=length(b)/.133;
@@ -1347,10 +1439,10 @@ const universeGLSL=`
    space+=vec3(.85,.22,.73)*exp(-abs(m-.057)*101.)*.46;
   }
   float gap=abs(uv.y-.32-.23*uv.x+.034*(f-.5));
-  float border=2.8*smoothstep(0.,1.2,time);
+  float border=2.8*smoothstep(.38,1.85,time);
   float edge=exp(-abs(gap-border)*68.)+exp(-abs(gap-border)*11.)*.46;
   float mask=(1.-smoothstep(border,border+.056,gap))*min(1.,riftClock.y*1.85);
-  return mix(sky,space,mask)+vec3(.74,.32,1.)*edge*riftClock.z;
+  return mix(sky,space,mask)+vec3(.74,.32,1.)*edge*riftClock.z*smoothstep(.38,.68,time)*.44;
  }`;
 
 function decorateArena(){
@@ -1435,7 +1527,7 @@ function decorateArena(){
     if(riftClock.y>0.){vec3 dView=normalize(p*250.-cameraPosition);if(signature==0)c=cosmos(dView,c);else c=signatureSky(dView,c);}
     gl_FragColor=vec4(c,1.);
    }`;
-  drift.visible=false;sever.active=false;
+  breach.hide();drift.visible=false;sever.active=false;
   Object.assign(skyDome.material.uniforms,{cloudMap:{value:clouds},starMap:{value:stars},signature:{value:0},hue:{value:skyHue},contrastHue:{value:skyAccent},castForward:{value:sever.forward},castRight:{value:sever.right},riftClock:{value:new THREE.Vector4(0,0,0,0)}});
   skyDome.material.needsUpdate=true;
  }
