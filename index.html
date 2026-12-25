@@ -911,7 +911,7 @@ body:has(#matchGate:not([hidden])) :is(#hint,#flagmsg,#earn,#abilityHUD,#top,#fs
 #matchGate #matchStart{background:#74edff;color:#092133;border-radius:8px;width:86%;padding:13px;margin-top:6px}
 #matchGate #matchStart:disabled{opacity:.45;cursor:default}
 </style>
-<div id="matchGate" hidden><small>ONLINE  /  PRIVATE ROOM</small><strong id="matchTitle"></strong><span id="matchDetail"></span><button id="matchStart">Start match</button><button id="matchExit">Back to lobby</button></div>
+<div id="matchGate" hidden><small>ONLINE  /  FREE FOR ALL</small><strong id="matchTitle"></strong><span id="matchDetail"></span><button id="matchStart">Start match</button><button id="matchExit">Back to lobby</button></div>
 <div id="scope" aria-hidden="true">
 <svg viewBox="-250 -250 500 500" fill="none" stroke="#d5f5ff">
  <circle r="247" stroke="#0e1821" stroke-width="6"/><circle r="243" stroke-opacity=".7"/>
@@ -4191,12 +4191,35 @@ rollLobby();menu();preview();bindMobileControls();ffInitPlaytimeRewards();reques
  <small class="squadKicker">FLAGFALL &nbsp; / &nbsp; ONLINE</small>
  <h2 id="ffOnlineTitle">Squad lobby</h2>
  <p id="squadNote">Enter the arena together, then press Start match. Casual free for all · First to 10 kills.</p>
+<style>
+#ffOnlineDialog{max-height:92dvh;overflow-y:auto;overscroll-behavior:contain}
+#ffOnlineDialog #publicNameLine[hidden]{display:none}
+#ffPublicList:not([hidden]){display:grid;gap:8px;margin:16px 0 20px}
+#ffOnlineDialog .publicRow{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:13px 12px;border:1px solid #355672;text-align:left;color:#eff8ff;background:linear-gradient(110deg,#15304b,#0c192e);border-left:3px solid var(--accent)}
+#ffOnlineDialog .publicRow:disabled{opacity:.78;cursor:default}
+.publicRow strong{color:var(--accent);font:700 15px monospace}
+.publicRow b{font:700 15px system-ui}
+.publicRow span{font:600 13px monospace;white-space:nowrap}
+.publicRow em{font:700 12px system-ui;color:var(--accent)}
+#ffPublicNote{font:12px/1.5 system-ui;color:#bdcfe3}
+#ffOnlineDialog .publicRow:focus-visible{outline:2px solid white}
+#ffOnlineDialog #ffRoomRoster{overflow:auto}
+@media(max-width:480px){#ffOnlineDialog{padding:16px}#ffOnlineDialog .publicRow{gap:6px;padding:12px 8px;grid-template-columns:21px minmax(0,1fr) auto auto}}
+</style>
+  <div class="squadLine" id="publicNameLine" hidden><label>Player name<input id="ffPublicName" maxlength="20" placeholder="Choose a public name"></label>
+  <button id="ffNameSave" type="button">Save name</button></div>
+<section id="ffPublicList" aria-label="Public lobbies">
+ <strong class="squadKicker">Public lobbies · 10 players each</strong>
+ <button type="button" class="publicRow" style="--accent:#74e5ff" disabled><strong>01</strong><b>Foundry</b><span>— / 10</span><em>Checking</em></button>
+ <button type="button" class="publicRow" style="--accent:#ffb679" disabled><strong>02</strong><b>Canyon</b><span>— / 10</span><em>Checking</em></button>
+ <button type="button" class="publicRow" style="--accent:#c0a0ff" disabled><strong>03</strong><b>Neon Yard</b><span>— / 10</span><em>Checking</em></button>
+ <small id="ffPublicNote"></small>
+</section>
  <div id="lobbyAuth"><p>Sign in to create a room or join friends.</p>
  <button id="ffOnlineSignIn" type="button" class="squadPrimary">Sign in</button>
  <button id="ffOnlineAuth" type="button">Create account</button></div>
  <div id="ffOnlineControls" hidden>
-  <div class="squadLine"><label>Player name<input id="ffPublicName" maxlength="20" placeholder="Choose a public name"></label>
-  <button id="ffNameSave" type="button">Save name</button></div>
+  <h3 class="squadKicker">Private rooms</h3>
   <div class="squadGrid">
    <section><label>Arena<select id="ffRoomMap"><option value="0">Foundry</option><option value="1">Canyon</option><option value="2">Neon Yard</option></select></label>
    <button id="ffOnlineCreate" type="button" class="squadPrimary">Create room</button></section>
@@ -4216,5 +4239,5 @@ rollLobby();menu();preview();bindMobileControls();ffInitPlaytimeRewards();reques
  <h2 id="ffDiscordTitle">Discord</h2><p>The community invite has not been configured yet. The site owner can add an invite URL in account-config.js.</p>
  <button id="ffDiscordClose" type="button">Close</button>
 </dialog>
-<script src="online.js?v=arena28"></script><link rel="stylesheet" href="ff-overhaul.css?v=24rooms"><script src="ff-overhaul.js?v=sever27"></script>
+<script src="online.js?v=lobbies29"></script><link rel="stylesheet" href="ff-overhaul.css?v=24rooms"><script src="ff-overhaul.js?v=sever27"></script>
 </body></html>

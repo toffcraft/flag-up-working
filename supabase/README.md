@@ -30,9 +30,10 @@ After completing the account setup above:
 1. Run [online.sql](online.sql) in the Supabase SQL Editor after [schema.sql](schema.sql).
 2. Enable Realtime and turn off **Allow public access** in Realtime settings. The room client uses private channels with the included authorization policies.
 3. In **Online play**, sign in, choose a public name and save it. Public names and reported totals appear on the home leaderboard. Email addresses are never included in the leaderboard.
-4. Create a shared room or join using its 10-character code. Rooms expire after 12 hours. Friends can enter the shared arena to see one another's movement.
+4. Run [lobbies.sql](lobbies.sql) in the same project to enable the three permanent public lobbies. The lobby list refreshes every six seconds while open. Each signed-in account can reserve one of ten seats per lobby, with a maximum of one public seat across all lobbies. The game renews seats every 15 seconds. Seats expire after 60 seconds without renewal.
+5. Choose a public lobby by map or create a private room and share the room number. Private codes expire after 12 hours. Enter the arena together and press **Start match**.
 
-Shared rooms currently support exploration. Capture the Flag, Duel and Free for All remain local matches against bots. Online competitive matches need a trusted match server for shared rules, validation and results. Leaderboard totals are player-reported and can be modified by clients.
+Online free-for-all uses a peer host for casual matches. Hit reports come from players' browsers and results are unranked. Room availability depends on Supabase and a working network connection.
 
 For the home Discord button, set `discordInviteUrl` in `account-config.js` to your community's HTTPS `discord.gg` or `discord.com/invite/` link.
 
