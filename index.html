@@ -830,12 +830,17 @@ html,body{height:100%;min-height:100%;overflow:hidden!important}
  <div class="brand-lockup"><div class="brand-emblem"><span>F</span><i></i></div><div class="brand-copy"><div class="brand-kicker">FIELD OPERATIONS <b>//</b> CTF DIVISION</div><h1>FLAG<span class="r">FA</span><span class="b">LL</span></h1></div></div>
  <div class="command-header-right"><button class="ff-header-action" id="ffOnlineOpen" type="button">Online play</button><button class="ff-discord-btn" id="ffDiscordOpen" type="button" aria-label="Join Discord" title="Join Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.7 5.4a18 18 0 0 0-4.4-1.3l-.5 1a16 16 0 0 0-5.6 0l-.5-1a18 18 0 0 0-4.4 1.3C1.5 9.5.7 13.4 1.1 17.2a18 18 0 0 0 5.4 2.7l1.1-1.8-1.7-.8.4-.3a15.7 15.7 0 0 0 11.4 0l.4.3-1.7.8 1.1 1.8a18 18 0 0 0 5.4-2.7c.5-4.4-.8-8.2-3.2-11.8ZM8.4 14.7c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm7.2 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/></svg></button><div class="network-pill"><i></i><span>ARENA NETWORK ONLINE</span></div><div class="operator-chip"><span class="operator-avatar">OP</span><span><small>OPERATOR</small><b>YOU</b></span><em id="headerLevel">LVL 1</em></div></div>
 </header>
+<section id="squadBar" aria-label="Online lobby">
+ <div class="squadIcon" aria-hidden="true"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="11" r="5"/><path d="M3 27v-3a9 8 0 0 1 18 0v3M21 7a5 5 0 0 1 0 10m3 2q5 1 5 8"/></svg></div>
+ <div class="squadText"><strong id="squadTitle">Online lobby</strong><span id="squadNames">Create a room or join friends with a room number.</span></div>
+ <button id="squadOpen" type="button">Open lobby ↗</button>
+</section>
 <section class="command-hero">
  <div class="hero-copy">
   <div class="hero-eyebrow"><span>SEASON 01</span><i></i> CAPTURE THE FLAG / 5V5 COMBAT</div>
   <h2>ENTER THE<br><span>FRONTLINE.</span></h2>
   <p>Build your loadout. Pick your squad. Break through enemy territory and bring their flag home.</p>
-  <div class="hero-metrics"><div><b>05<span>v</span>05</b><small>TEAM COMBAT</small></div><div><b>03</b><small>LIVE ARENAS</small></div><div><b>16</b><small>WEAPON SYSTEMS</small></div></div>
+  <div class="hero-metrics"><div><b>05<span>v</span>05</b><small>TEAM COMBAT</small></div><div><b>03</b><small>LIVE ARENAS</small></div><div><b>17</b><small>WEAPON SYSTEMS</small></div></div>
   <div class="hero-selection"><div><small>SELECTED OPERATION</small><b id="heroMap">FOUNDRY</b><span>ARENA / ACTIVE ROTATION</span></div><div><small>PRIMARY LOADOUT</small><b id="heroWeapon">ASSAULT RIFLE</b><span id="heroAbility">OVERDRIVE PROTOCOL</span></div></div>
  </div>
  <div class="hero-art cosmic-art" aria-hidden="true">
@@ -1329,7 +1334,7 @@ function menu(){
  $('headerLevel').textContent='LVL '+L.l;$('heroMap').textContent=MAPS[sel.map].n.toUpperCase();$('heroWeapon').textContent=ffDisplayName(sel.wp).toUpperCase();$('heroAbility').textContent=(WEAPON_ABILITIES[sel.wp]||WEAPON_ABILITIES.rifle).name;ffUpdateWeaponShowcase();
  for(const t of['red','blue']){const b=$('t'+t[0]),n=lobby[t],full=n>=5;b.className='opt team '+t+(sel.team==t?' on':'');b.disabled=full;
   b.innerHTML=(t=='red'?'Red team':'Blue team')+' — '+(full?'FULL':n+'/5')+'<div class="dots">'+[0,1,2,3,4].map(i=>'<i class="'+(i<n?'f':'')+'"></i>').join('')+'</div>'}
- $('maps').innerHTML=MAPS.map((m,i)=>`<button class="opt ${sel.map==i?'on':''}" ${L.l<m.l?'disabled':''} data-m="${i}">${m.n}<small>${L.l<m.l?'Unlocks at level '+m.l:'Available'}</small></button>`).join('');
+ $('maps').innerHTML=MAPS.map((m,i)=>`<button class="opt ${sel.map==i?'on':''}" ${L.l<m.l?'disabled':''} data-m="${i}">${m.n}<small>${L.l<m.l?'Unlocks at level '+m.l:['Steelworks · Crane lane','Sandstone · Split pass','Skyline · Pulse gates'][i]}</small></button>`).join('');
  $('wps').innerHTML=Object.entries(W).map(([k,w])=>{const unlocked=!!save.allWeapons||L.l>=w.l;const detail=save.allWeapons?'CODE UNLOCKED':L.l<w.l?'Unlocks at level '+w.l:w.d+(w.p>1?' x'+w.p:'')+' dmg'+(w.x?' · melee':' · '+w.m+' rounds');return '<button class="opt '+(sel.wp==k?'on':'')+'" '+(unlocked?'':'disabled')+' data-w="'+k+'">'+ffDisplayName(k)+'<small>'+detail+' · Q: '+(WEAPON_ABILITIES[k]||WEAPON_ABILITIES.rifle).short+'</small></button>'}).join('');
  $('weaponCodeStatus').textContent=save.allWeapons?'ARSENAL ACCESS ACTIVE — all '+Object.keys(W).length+' weapons are unlocked on this save.':'Enter a code above to redeem your reward.';
  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{sel.mode=b.dataset.mode;sel.team=sel.mode==='duel'?'red':sel.mode==='ffa'?'ffa0':null;$('note').textContent='';menu()});
@@ -3087,7 +3092,7 @@ function build(){
  
  arenaFloor=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({map:gt,bumpMap:gt,bumpScale:.22,roughness:.82,metalness:.12}));arenaFloor.rotation.x=-Math.PI/2;arenaFloor.receiveShadow=true;world.add(arenaFloor);
  addBox(0,-186,264,2,14,M.wl);addBox(0,186,264,2,14,M.wl);addBox(-132,0,2,374,14,M.wl);addBox(132,0,2,374,14,M.wl);
- const fx=M.seed==21?-1:1,hh=M.seed==99?4.6:3.4,tr=M.seed==99?M.ac:0,PAL=M.seed==99?[0x2a2f66,0x3a2766,0x1f4a66,0x4a2a58]:[0xffe0b0,0xb8d0ff,0xffb0a8,0xc8f0b8,0xfff0a0,0xd8b8ff];houseTex=mkTex(0xffffff,1,true);
+ const fx=M.seed==21?-1:1,hh=M.seed==99?4.6:3.4,tr=M.seed==99?M.ac:0,PAL=M.seed==99?[0x2a2f66,0x3a2766,0x1f4a66,0x4a2a58]:M.seed===21?[0xc48a61,0xcfa578,0xad5d41,0x985745,0xb07750,0xe2b282]:[0x536777,0x914a31,0x758892,0x566175,0x996135,0x46586b];houseTex=mkTex(0xffffff,1,true);
  const WM=new THREE.MeshStandardMaterial({color:0x182433,metalness:.72,roughness:.22,emissive:M.seed==99?0x00a8bb:0xb28b57,emissiveIntensity:M.seed==99?.42:.12});
  const wins=(cx,cz,w,d)=>{for(const sx of[-1,1])for(const[ox,oz,ww,dd] of [[sx*(w/2-1.4),-d/2-.3,1.3,.1],[sx*(w/2-1.4),d/2+.3,1.3,.1],[-w/2-.3,sx*(d/2-1.4),.1,1.3],[w/2+.3,sx*(d/2-1.4),.1,1.3]]){const m=ffMarkStatic(new THREE.Mesh(new THREE.BoxGeometry(ww,1.1,dd),WM));m.position.set(cx+ox,1.9,cz+oz);world.add(m)}};
  const dashMat=new THREE.MeshBasicMaterial({color:M.seed==99?0x00a9be:0x999b8f});
@@ -3135,7 +3140,7 @@ function build(){
  for(const side of [-1,1])for(const z of [-132,-66,66,132]){
    curC=PAL[(Math.round(Math.abs(z)/10)+2)%PAL.length];
    addBox(side*78,z,9,2.2,1.65,0,M.ac);
-   detail(new THREE.BoxGeometry(9.2,.08,2.3),accentMat,side*69,1.68,z);
+   detail(new THREE.BoxGeometry(9.2,.08,2.3),accentMat,side*78,1.68,z);
    curC=0xffffff;
  }
  // Central relay monument: a raised machined platform, floating energy rings and four lit pylons.
@@ -3206,6 +3211,7 @@ function build(){
   const chevron=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.16),roadMarkMat);chevron.rotation.x=-Math.PI/2;chevron.rotation.z=Math.PI/4;chevron.position.set(side*86,.065,z);world.add(chevron);
  }
  addDistrictDetails(world,M);
+ if(window.ffBuildDistricts)window.ffBuildDistricts();
  flags={};for(const tm of['red','blue']){const col=tm=='red'?0xff4757:0x2e86ff,z=tm=='red'?166:-166,home=V(0,0,z);
   const pad=new THREE.Mesh(new THREE.CylinderGeometry(6.5,6.5,.22,40),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:1.5}));pad.position.set(0,.11,z);world.add(pad);
   const baseTrim=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:1.1,metalness:.55,roughness:.28});
@@ -4034,7 +4040,7 @@ function endMatch(){if(state!='play')return;if(sel.mode==='online'){toMenu();ffO
  $('endx').innerHTML=`Red ${score.red} – ${score.blue} Blue<br>${mkills} kills · ${mcaps} captures<br><b style="color:var(--gold)">+${xpGain} XP · +${Math.round(xpGain*1.5)} credits earned</b><br>Balance ${save.cr} credits`+(after>before?`<br><b style="color:var(--gold)">Level up! You are now level ${after}</b>`:'');
  {const col=t=>ents.filter(e=>e.team==t).sort((a,b)=>b.k-a.k).map(e=>`<div class='sr ${e.isP?'me':''}'><span>${e.name}</span><b>${e.k}</b></div>`).join('');$('endx').insertAdjacentHTML('beforeend',`<div class='sb2' style='margin-top:14px;text-align:left'><div class='c r'><h3>Red ${score.red}</h3>${col('red')}</div><div class='c b'><h3>Blue ${score.blue}</h3>${col('blue')}</div></div>`)}
  $('end').style.display='flex';if(weatherTag)weatherTag.style.display='none';if(weatherOverlay)weatherOverlay.style.opacity='0';['top','bl','br','feed','flagmsg','mini','cross','vig','abilityHUD','earn','hint','scope'].forEach(i=>$(i).style.display='none')}
-function toMenu(){state='menu';if(sel.mode==='online'){ffClearOnlineAvatars();sel.mode='ctf';sel.team=null}if(weatherTag)weatherTag.style.display='none';if(weatherOverlay)weatherOverlay.style.opacity='0';if(P&&P.drv){engStop(P.drv);P.drv.drv=null;P.drv=null}['end','pause','dead'].forEach(i=>$(i).style.display='none');['top','bl','br','feed','flagmsg','mini','cross','vig','abilityHUD','earn','hint','scope'].forEach(i=>$(i).style.display='none');$('menu').style.display='block';$('ultimateFlash').classList.remove('active','galaxy');rollLobby();sel.team=null;preview();menu()}
+function toMenu(){state='menu';if(sel.mode==='online'){ffSetRoomPhase('Lobby');ffClearOnlineAvatars();sel.mode='ctf';sel.team=null}if(weatherTag)weatherTag.style.display='none';if(weatherOverlay)weatherOverlay.style.opacity='0';if(P&&P.drv){engStop(P.drv);P.drv.drv=null;P.drv=null}['end','pause','dead'].forEach(i=>$(i).style.display='none');['top','bl','br','feed','flagmsg','mini','cross','vig','abilityHUD','earn','hint','scope'].forEach(i=>$(i).style.display='none');$('menu').style.display='block';$('ultimateFlash').classList.remove('active','galaxy');rollLobby();sel.team=null;preview();menu()}
 $('back').onclick=toMenu;$('quit').onclick=()=>{state='end';toMenu()};
 $('go').onclick=()=>{window.ffLoading.runMatch(()=>{try{start()}catch(err){state='menu';$('menu').style.display='block';$('note').textContent='Error: '+err.message;console.error(err);throw err}})};$('resume').onclick=()=>{$('pause').style.display='none';state='play';cv.requestPointerLock()};
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==cv&&state=='play'){state='paused';keys.rmb=false;firing=false;drag=false;$('scope').style.display='none';$('pause').style.display='flex'}});
@@ -4096,23 +4102,33 @@ rollLobby();menu();preview();bindMobileControls();ffInitPlaytimeRewards();reques
 </script>
 <dialog id="ffOnlineDialog" class="ff-social-dialog" aria-labelledby="ffOnlineTitle">
  <button class="close" id="ffOnlineClose" type="button" aria-label="Close online play">×</button>
- <h2 id="ffOnlineTitle">Online play</h2><p>Connect with friends in a shared arena. Match modes currently remain local.</p>
- <div><button id="ffOnlineAuth" type="button">Create account</button><button id="ffOnlineSignIn" type="button">Sign in</button></div>
+ <small class="squadKicker">FLAGFALL &nbsp; / &nbsp; ONLINE</small>
+ <h2 id="ffOnlineTitle">Squad lobby</h2>
+ <p id="squadNote">Explore the arena together. Competitive matches are local.</p>
+ <div id="lobbyAuth"><p>Sign in to create a room or join friends.</p>
+ <button id="ffOnlineSignIn" type="button" class="squadPrimary">Sign in</button>
+ <button id="ffOnlineAuth" type="button">Create account</button></div>
  <div id="ffOnlineControls" hidden>
-  <label>Public player name<input id="ffPublicName" maxlength="20" placeholder="Choose a public name"></label>
-  <button id="ffNameSave" type="button">Save public name</button>
-  <label>Arena<select id="ffRoomMap"><option value="0">Foundry</option><option value="1">Canyon</option><option value="2">Neon Yard</option></select></label>
-  <button id="ffOnlineCreate" type="button">Create shared room</button>
-  <label>Room code<input id="ffJoinCode" maxlength="10" autocomplete="off" placeholder="10-character code"></label>
-  <button id="ffOnlineJoin" type="button">Join room</button>
+  <div class="squadLine"><label>Player name<input id="ffPublicName" maxlength="20" placeholder="Choose a public name"></label>
+  <button id="ffNameSave" type="button">Save name</button></div>
+  <div class="squadGrid">
+   <section><label>Arena<select id="ffRoomMap"><option value="0">Foundry</option><option value="1">Canyon</option><option value="2">Neon Yard</option></select></label>
+   <button id="ffOnlineCreate" type="button" class="squadPrimary">Create room</button></section>
+   <section><label>Room number<input id="ffJoinCode" maxlength="20" autocomplete="off" spellcheck="false" placeholder="0 0000 0000 0000"></label>
+   <button id="ffOnlineJoin" type="button">Join room</button></section>
+  </div>
  </div>
- <div id="ffRoomInfo" hidden><p>Room code <strong id="ffRoomCode" tabindex="-1"></strong></p><p id="ffRoomCount"></p><ul id="ffRoomRoster" aria-label="Connected players"></ul>
- <div class="actions"><button id="ffRoomCopy" type="button">Copy code</button><button id="ffRoomReconnect" type="button" hidden>Reconnect</button><button id="ffRoomEnter" type="button">Enter shared arena</button><button id="ffRoomLeave" type="button">Leave room</button></div></div>
+ <div id="ffRoomInfo" hidden>
+  <div class="squadTicket"><div><small class="squadKicker" id="roomMapLabel"></small><strong id="ffRoomCode" tabindex="-1"></strong></div>
+  <button id="ffRoomCopy" type="button">Copy number</button></div>
+  <p id="ffRoomCount" aria-live="polite"></p><ul id="ffRoomRoster"></ul>
+  <div class="actions"><button id="ffRoomEnter" type="button" class="squadPrimary">Enter arena</button><button id="ffRoomReconnect" type="button" hidden>Reconnect</button><button id="ffRoomLeave" type="button">Leave room</button></div>
+ </div>
  <p id="ffOnlineStatus" role="status" aria-live="polite"></p>
 </dialog>
 <dialog id="ffDiscordDialog" class="ff-social-dialog" aria-labelledby="ffDiscordTitle">
  <h2 id="ffDiscordTitle">Discord</h2><p>The community invite has not been configured yet. The site owner can add an invite URL in account-config.js.</p>
  <button id="ffDiscordClose" type="button">Close</button>
 </dialog>
-<script src="online.js"></script><link rel="stylesheet" href="ff-overhaul.css"><script src="ff-overhaul.js?v=20261224-forge"></script>
+<script src="online.js?v=24rooms"></script><link rel="stylesheet" href="ff-overhaul.css?v=24rooms"><script src="ff-overhaul.js?v=20261224-arenas"></script>
 </body></html>

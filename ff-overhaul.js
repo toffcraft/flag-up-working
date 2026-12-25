@@ -778,6 +778,141 @@ drive=function(dt){
   sparks(v(c.pos.x-fx*2.2,.48,c.pos.z-fz*2.2),0x65bdff,5);
  }
 };
+// Mirrored lane entrances and cover use the same wall registry as the rest of the arena.
+// Batch the cosmetic pieces by shape and lighting to limit draw calls.
+function buildDistricts(){
+ const canyon=M.seed===21,neon=M.seed===99,rand=rng(M.seed*3109);
+ const rows=new Map(),temp=new THREE.Object3D(),previous=curC;
+ const steel=0x24344a,iron=0x526175,amber=0xffa42e,pink=0xff40ad,blue=0x2eeaff;
+ function put(kind,c,x,y,z,w,h,d,lit=false,rz=0,ry=0,rx=0){
+  const key=kind+(lit?'Light':'');
+  if(!rows.has(key))rows.set(key,{kind,lit,pieces:[]});
+  rows.get(key).pieces.push([c,x,y,z,w,h,d,rz,ry,rx]);
+ }
+ const box=(...a)=>put('beam',...a),pipe=(...a)=>put('pipe',...a);
+ function solid(x,z,w,d,h,c){
+  curC=c;const o=addBox(x,z,w,d,h,0,0);o.userData.district=M.n;curC=previous;
+ }
+ function stone(x,z,w,d,h){
+  solid(x,z,w,d,h,0x995e42);
+  // Stack uneven shelves around a solid core.
+  for(let i=0;i<6;i++){
+   const k=1.05-i*.012+rand()*.05;
+   put('rock',[0x9b5538,0xc36e43,0xa85437,0xd0834f,0xb3623b,0xe49b5e][i],
+    x,(i+.5)*h/6,z,w*.663*k,h*.18,d*.663*k,false,.018*Math.sin(i),.38+rand()*.07);
+  }
+ }
+ function container(x,z,c,h=3.3){
+  solid(x,z,7,3.1,h,c);
+  for(const sign of [-1,1]){
+   for(let i=-3;i<=3;i++)box(c,x+i,h/2,z+sign*1.57,.12,h,.09);
+   for(const y of [.12,h-.12])box(steel,x,y,z,7.1,.22,3.22);
+   for(const dx of [-3.4,3.4])box(iron,x+dx,h/2,z+sign*1.55,.18,h,.14);
+   box(0xffcb64,x-2.5,h*.72,z+sign*1.632,1.12,.28,.04,true);
+  }
+ }
+ for(const s of [-1,1]){
+  const z=s*108,team=s>0?0xff4462:0x458aff;
+  // Leave the centre street and both vehicle lanes open.
+  for(const a of [-1,1]){
+   if(canyon){
+    stone(a*16,z,10,9,13);
+    stone(a*23,z-4*s,6,7,7);
+    stone(a*36,z+13*s,11,6,4);
+    stone(a*50,z-14*s,6,12,6);
+    stone(a*68,39*s,6,10,3);
+    for(let i=0;i<12;i++){
+     const x=a*(25+rand()*38),zz=z+rand()*38-19;
+     for(let j=0;j<4;j++)box(0xbb9448,x,.27,zz,.08,.64,.09,false,j*.42-.64,rand()*3);
+    }
+   }else if(neon){
+    for(let j=0;j<3;j++){
+     const zz=z+s*(j-1)*8,x=a*(12+j*2),h=13+j*3;
+     solid(x,zz,2.4,3,h,0x222245);
+     for(const sign of [-1,1]){
+      box(j%2?pink:blue,x+sign*.87,h/2,zz,.19,h,3.12,true);
+      box(team,x,h-.9,zz+sign*1.53,2.5,.25,.09,true);
+     }
+     box(steel,x*.5,h,zz,Math.abs(x)+.08,1.2,2.9);
+     box(j%2?pink:blue,x*.5,h-.65,zz,Math.abs(x),.14,2.8,true);
+    }
+    for(const [dx,dz,w,d] of [[31,12,10,2],[36,7,2,9],[51,-9,2,14],[65,4,9,2],[63,-65,8,2]]){
+     const x=a*dx,zz=z+s*dz;
+     solid(x,zz,w,d,2.6,0x272344);
+     for(const y of [.3,2.38])box(dx%2?pink:blue,x,y,zz,w+.06,.12,d+.06,true);
+    }
+    // Signal towers beyond the boundary.
+    for(let i=0;i<9;i++){
+     const x=a*(140+rand()*12),zz=s*(8+i*20),h=28+rand()*42;
+     box(0x202044,x,h/2,zz,11,h,13);
+     for(let j=1;j<9;j++)box(i%2?blue:pink,x-a*5.55,h*j/9,zz,.14,.35,11,true);
+     box(i%2?pink:blue,x,h+.2,zz,11,.5,13,true);
+    }
+   }else{
+    const x=a*14;
+    solid(x,z,3,5,16,steel);
+    for(const dz of [-2.54,2.54]){
+     box(amber,x,8,z+dz,1.9,16,.13);
+     for(let i=0;i<6;i++)box(steel,x,1+i*2.5,z+dz*1.036,2.02,.56,.09,false,.52);
+    }
+    for(const [dx,dz,c,h] of [[28,10,0xab492c,3.3],[36,10,0x37576c,5.8],[46,-7,0x355262,3.3],[54,-14,0xa84627,3.3],[66,-68,0x996632,3.3]])container(a*dx,z+s*dz,c,h);
+    for(let j=0;j<5;j++){
+     const xx=a*(141+rand()*18),zz=s*(17+30*j),h=26+rand()*29;
+     pipe(steel,xx,h/2,zz,3.7,h,3.7);
+     for(let i=0;i<4;i++)pipe(i===3?amber:0xcb5730,xx,h-1-i*3.2,zz,3.83,1.6,3.83,i===3);
+     for(let i=0;i<2;i++)pipe(iron,xx,8+6*i,zz,4.1,.48,4.1);
+    }
+   }
+   // Low barricades break up long sightlines across both bases.
+   const bx=a*22,bz=141*s;
+   solid(bx,bz,9,2,1.48,canyon?0x9e6744:steel);
+   box(team,bx,1.28,bz,9.03,.12,2.06,true);
+   for(let i=0;i<4;i++)box(team,a*5.25,.081,s*(132+i*3),.24,.025,1.6,true);
+  }
+  if(canyon){
+   // A sandstone arch, with a clear roadway below the keystone.
+   for(let i=0;i<17;i++){
+    const t=Math.PI*i/16;
+    put('rock',i%3===0?0xd48c57:0xb96b43,14*Math.cos(t),9+8*Math.sin(t),z,2.8,5,4.8,false,t-Math.PI/2,.12);
+   }
+   for(let i=0;i<9;i++){
+    const x=(i-4)*2.5;
+    box(steel,x,11.88+.023*x*x,z+s*4.98,2.6,.082,.08,false,.046*x);
+    box(i%2?0xffbd4d:team,x,11.21+.023*x*x,z+s*4.98,1.24,1.33,.08,true,.046*x);
+   }
+  }else if(neon){
+   for(let j=0;j<3;j++)put('ring',j===1?pink:blue,0,25,z,j+3,j+3,j+3,true,0,j*.39);
+   put('gem',team,0,25,z,1.52,3.4,1.52,true);
+  }else{
+   for(const dz of [-2.3,2.3]){
+    for(const y of [15.5,19])box(0xd5791d,0,y,z+dz,48,.78,.6);
+    for(let i=0;i<16;i++)box(amber,-22.5+i*3,17.25,z+dz,.36,4.58,.4,false,i%2?.72:-.72);
+   }
+   box(steel,-18*s,17,z,7,4,5);box(0xffcf71,-18*s,17,z,7.08,1.4,5.1,true);
+   box(steel,5*s,15,z,5,1.5,5);
+   for(const a of [-1,1])pipe(steel,5*s+a,12.7,z,.082,4.5,.082);
+   box(0xd17520,5*s,10.5,z,3.7,1.1,2);
+   box(team,5*s,10.5,z,3.75,.26,2.08,true);
+  }
+ }
+ if(canyon)for(let i=0;i<56;i++){
+  const t=i*Math.PI/28,x=Math.cos(t),z=Math.sin(t);
+  const r=Math.min(158/Math.abs(x),215/Math.abs(z)),h=26+rand()*45;
+  for(let j=0;j<3;j++)put('rock',[0x834739,0xb96542,0xcf8356][j],x*r,h*(j+.5)/3,z*r,19-2*j,h*.39,19-2*j,false,0,t);
+ }
+ const shapes={beam:()=>new THREE.BoxGeometry(),pipe:()=>new THREE.CylinderGeometry(1,1,1,14),rock:()=>new THREE.CylinderGeometry(.97,1,1,8),ring:()=>new THREE.TorusGeometry(1,.042,6,40),gem:()=>new THREE.OctahedronGeometry()};
+ for(const {kind,lit,pieces} of rows.values()){
+  const mat=lit?new THREE.MeshBasicMaterial():new THREE.MeshStandardMaterial({roughness:kind==='rock'?.97:.59,metalness:kind==='rock'?0:.32,flatShading:true});
+  const batch=new THREE.InstancedMesh(shapes[kind](),mat,pieces.length);
+  pieces.forEach(([color,x,y,z,w,h,d,rz,ry,rx],i)=>{
+   temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(rx,ry,rz);temp.updateMatrix();
+   batch.setMatrixAt(i,temp.matrix);batch.setColorAt(i,new THREE.Color(color));
+  });
+  batch.name=M.n+' '+kind;batch.receiveShadow=!lit;batch.frustumCulled=false;world.add(batch);
+ }
+ world.userData.district=M.n;
+}
+
 function skyline(){
  const random=rng((M?.seed||7)*7919),n=64;
  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
@@ -828,7 +963,8 @@ const clouds=cloudTexture();
 function decorateArena(){
  if(!world||world.userData.ffPolished)return;
  world.userData.ffPolished=true;
- dressVehicles();skyline();
+ dressVehicles();if(M.seed===99)skyline();
+ if(!world.userData.district)buildDistricts();
  const tex=asphaltTexture(),roadMat=new THREE.MeshStandardMaterial({
   map:tex,bumpMap:tex,bumpScale:.035,roughness:.92,metalness:.07
  });
@@ -908,6 +1044,7 @@ function decorateArena(){
   skyDome.material.needsUpdate=true;
  }
 }
+window.ffBuildDistricts=buildDistricts;
 const originalBuild=build;
 build=function(){const result=originalBuild.apply(this,arguments);decorateArena();return result};
 decorateArena();
