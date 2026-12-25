@@ -1045,6 +1045,7 @@ function starAtlas(){
 const stars=starAtlas();
 // ID selects the sky shader. Colours also drive local lighting and attack trails.
 const signatures={
+ starfall:[17,0x2388ff,0xffac54,5.4],
  katana:[0,0xa865ff,0xff3eb6,5.2],pistol:[1,0xffac25,0xff483b,3.45],
  rifle:[2,0x26beff,0x6146ff,3.2],smg:[3,0xc867ff,0xff2469,3.6],
  shotgun:[4,0xff6028,0xffb325,3.25],sniper:[5,0xaaffff,0x2574fd,4.2],
@@ -1076,7 +1077,7 @@ const drift=(()=>{
      float spin=a+t*2.6;
      radius=(mode==3?life:1.-life)*9.;
      pt=vec3(cos(spin)*radius,life*3.+.1,-7.+sin(spin)*radius);
-    }else if(mode==6||mode==10||mode==4){
+    }else if(mode==17||mode==6||mode==10||mode==4){
      pt.y=(1.-life)*9.;
      pt.x+=life*(mode==6?4.:.4);
     }else if(mode==14||mode==16||mode==7||mode==0){
@@ -1122,7 +1123,17 @@ abilityCutscene=function(title,subtitle,color,style,id=P?.w){
  $('ultimateFlash').classList.add('ffSignature');
 };
 const castBanner=abilityBanner;
-abilityBanner=function(){ $('ultimateFlash').classList.remove('ffSignature');return castBanner.apply(this,arguments) };
+abilityBanner=function(title){
+ const el=$('ultimateFlash'),star=title==='STARFALL';
+ const result=castBanner.apply(this,arguments);
+ el.classList.toggle('ffSignature',star);
+ if(star){
+  el.dataset.weapon='starfall';el.classList.remove('reaper');
+  el.style.setProperty('--ability-color','#78dcff');
+  castSky('starfall',yaw);
+ }
+ return result;
+};
 const dragonFlight=ffDragonShotFX;
 ffDragonShotFX=function(start,end){
  castSky('drake',yaw);return dragonFlight(start,end);
@@ -1306,6 +1317,45 @@ const universeGLSL=`
    k=exp(-abs(r-corona)*9.)*(.53+noiseB+rays)*smoothstep(.179,.19,r);
    hot=filament(r-.187,.0045)+filament(r-.227,.0015)*rays;
    bg+=vec3(.76,.11,.72)*exp(-abs(q.y)*55.)*smoothstep(.18,.21,r);
+  }else if(signature==17){
+   // A fractured moon separates along a molten fault above the arena.
+   vec2 u=turn(.38)*(coord-vec2(-.145,.372));
+   float open=smoothstep(.05,1.65,phase);
+   float fault=u.x+.017*sin(32.*u.y)+.009*(noiseB-.5);
+   float gap=.008+.035*open;
+   vec2 crust=vec2(u.x-sign(fault)*gap,u.y-sign(fault)*open*.016);
+   float d=length(crust),radius=.169;
+   float inside=(1.-smoothstep(radius-.002,radius,d))*smoothstep(gap,gap+.003,abs(fault));
+   float z=sqrt(max(0.,radius*radius-d*d));
+   vec3 normal=vec3(crust,z)/radius;
+   float lunar=dust(crust*3.2+noiseB*.21)+.29*dust(crust*17.1);
+   float key=max(0.,dot(normal,vec3(-.62,.71,.29)));
+   float branch=abs(sin(28.*crust.y+sign(crust.x)*13.*crust.x+noiseB*2.6+lunar*.94));
+   vec3 rock=vec3(.016,.027,.086)+vec3(.32,.60,.94)*key*lunar;
+   rock+=vec3(.37,.82,1.)*pow(min(d/radius,1.),12.)*(.23+key);
+   rock+=vec3(1.,.4,.07)*filament(branch,.046)*exp(-abs(crust.x)*9.);
+   float split=filament(abs(fault)-gap,.004)*(1.-smoothstep(.136,.18,d));
+   bg=bg*.64+vec3(.054,.21,.64)*exp(-abs(length(u)-.187)*8.);
+   bg=mix(bg,rock,inside)+split*vec3(1.,.64,.27);
+   float flare=exp(-abs(fault)*93.)*exp(-abs(u.y)*4.);
+   bg+=vec3(1.,.72,.35)*flare*(1.-inside);
+   // Two depths of shooting stars. The tails taper toward their source.
+   for(int i=0;i<2;i++){
+    if(i==1&&riftClock.w<.5)break;
+    float layer=float(i);
+    vec2 uv=turn(-.63)*coord;
+    float x=uv.x*(14.+layer*13.);
+    float seed=fract(sin(floor(x)*37.41+layer)*1723.24);
+    float dx=(fract(x)-.5)*.079;
+    float t=fract(uv.y*.85+seed*7.+phase*(.43+.32*seed+layer*.16));
+    float head=length(vec2(dx,t));
+    float tail=filament(dx,.00085)*exp(-t*(8.+layer*7.));
+    vec3 fire=mix(vec3(.13,.61,1.),vec3(1.,.54,.14),step(.66,seed));
+    bg+=(fire*tail+vec3(.88,.97,1.)*exp(-head*145.)*2.)*(1.-inside)*(.48+seed*.6);
+   }
+   float nova=exp(-abs(phase-1.77)*4.);
+   bg+=vec3(.21,.61,1.)*nova*filament(length(u)-.21-max(0.,phase-1.62)*.62,.013);
+   bg+=vec3(.23,.56,1.)*nova*exp(-abs(coord.y)*5.);
   }else{
    // Paired blue fire wings and a slit pupil.
    vec2 u=vec2(abs(q.x),q.y);

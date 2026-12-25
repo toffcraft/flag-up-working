@@ -558,9 +558,7 @@ html,body{height:100%;min-height:100%;overflow:hidden!important}
 #cross{z-index:19!important}
 
 
-#starfallFlash{position:fixed;inset:0;z-index:29;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#fff 0%,#f4eaff 9%,#cf8cff 23%,#7b35d9 37%,transparent 68%);mix-blend-mode:screen}
-#starfallFlash.active{animation:starfallFlashPulse .42s cubic-bezier(.12,.7,.2,1) both}
-@keyframes starfallFlashPulse{0%{opacity:0}4%{opacity:1}13%{opacity:.94}38%{opacity:.28}100%{opacity:0}}
+
 
 
 /* Movement and vehicle status */
@@ -2427,9 +2425,12 @@ const DG=new THREE.PlaneGeometry(.18,.18),DM=new THREE.MeshBasicMaterial({color:
 function impact(o,d,t,dm){ray.set(o,d);ray.far=t+.5;const h=ray.intersectObjects(walls,false)[0];if(!h)return;if(h.face){const n=h.face.normal.clone().transformDirection(h.object.matrixWorld),dc=new THREE.Mesh(DG,DM);dc.position.copy(h.point).addScaledVector(n,.02);dc.lookAt(h.point.clone().add(n));scene.add(dc);decals.push(dc);if(decals.length>160){const old=decals.shift();scene.remove(old);if(old.geometry!==DG)old.geometry.dispose()}}dmgProp(h.object,dm)}
 function dmgProp(m,dm){const u=m.userData;if(u.hp===undefined)return;u.hp-=dm;if(u.hp>0)return;const i=walls.indexOf(m);if(i>=0)walls.splice(i,1);const j=boxes.indexOf(u.b);if(j>=0){boxes.splice(j,1);ffCollisionGrid=null}const wp=m.getWorldPosition(V());
  if(u.car){world.remove(u.car.g);disposeTree(u.car.g);cars.splice(cars.indexOf(u.car),1);if(P&&P.drv==u.car)exitCar(true);boom(wp,6,120,P)}else if(m.parent)m.parent.remove(m);sparks(wp,0x998877,16)}
-function boom(p,rad,dmg,by){
+function applyBlastDamage(p,rad,dmg,by){
  for(const e of ents){if(!e.alive||(e.team==by.team&&e!=by))continue;const d=Math.hypot(e.pos.x-p.x,e.pos.z-p.z);if(d<rad&&Math.abs(e.pos.y-p.y)<4)hurt(e,dmg*(1-d/rad)*(e==by?.5:1),by,false)}
  for(const m of walls.slice())if(m.userData.hp!==undefined&&m.getWorldPosition(V()).distanceTo(p)<rad+2)dmgProp(m,dmg*2.5);
+}
+function boom(p,rad,dmg,by){
+ applyBlastDamage(p,rad,dmg,by);
  sparks(p,0xffbd70,36);burstDebris(p,0x68798b,Q?24:12);
  for(let i=0;i<(Q?12:6);i++)spawnSmokePuff(p.clone().add(V(rr(-2.8,2.8),rr(.3,2.2),rr(-2.8,2.8))));
  const ember=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xff7b36,transparent:true,opacity:.88,blending:THREE.AdditiveBlending,depthWrite:false}));ember.position.copy(p).add(V(0,1.1,0));scene.add(ember);vfx.push({m:ember,t:.3,max:.3,r:rad*1.35});
@@ -2942,9 +2943,9 @@ function addDistrictDetails(parent,map){
 }
 
 function build(){
+ meteors.forEach(clearMeteor);
  if(world){scene.remove(world);disposeTree(world)}
  abilityFX.forEach(a=>{scene.remove(a.obj);disposeTree(a.obj)});
- meteors.forEach(m=>{if(m.group.parent)m.group.parent.remove(m.group);if(m.trail.parent)m.trail.parent.remove(m.trail);disposeTree(m.group);disposeTree(m.trail)});
  vfx.forEach(v=>{scene.remove(v.m);disposeTree(v.m)});
  parts.forEach(x=>{scene.remove(x.m);if(x.smoke){x.m.geometry.dispose();x.m.material.dispose()}if(x.fragment)x.m.material.dispose()});parts=[];
  tracers.forEach(x=>{scene.remove(x.l);disposeTree(x.l)});tracers=[];
@@ -3523,7 +3524,11 @@ function dashPrismBurst(pos){
   scene.add(shard);abilityFX.push({kind:'dashPrism',obj:shard,t:.52,max:.52,vel});
  }
 }
-function updateAbilityFX(dt){abilityFX=abilityFX.filter(a=>{a.t-=dt;const k=1-Math.max(0,a.t)/a.max;if(a.kind==='dashPrism'){
+function updateAbilityFX(dt){abilityFX=abilityFX.filter(a=>{a.t-=dt;const k=1-Math.max(0,a.t)/a.max;if(a.kind==='starburst'){
+ a.age.value=a.max-a.t;a.column.visible=a.age.value<.93;
+ const data=a.obj.userData;if(data.dome)data.dome.visible=a.age.value<.74;
+ if(data.embers)data.embers.visible=a.age.value<2.3;
+ }else if(a.kind==='dashPrism'){
  a.obj.position.addScaledVector(a.vel,dt);a.vel.y-=3*dt;
  a.obj.rotation.x+=dt*5;a.obj.rotation.z+=dt*7;
  a.obj.material.opacity=(1-k)*.95;a.obj.scale.set(.045*(1-k),.18*(1-k),.045*(1-k));
@@ -3649,11 +3654,7 @@ function useQAbility(){weaponAbility()}
 function useWeaponAbility(){weaponAbility()}
 function phaseDash(){if(state!=='play'||cdT>0||!P||!P.alive||P.drv)return;if(abilityCD.v>0){ban('PHASE DASH '+Math.ceil(abilityCD.v)+'s');return}triggerAbilityWorld(0x55efff,1.35,'phase');const forward=dir();forward.y=0;forward.normalize();const start=P.pos.clone();for(let i=0;i<14;i++){const before=P.pos.clone();P.pos.addScaledVector(forward,.72);collide(P.pos,.52);if(P.pos.distanceTo(before)<.35)break}const end=P.pos.clone();dashPrismBurst(end);addEnergyTrail(start.clone().add(V(0,.9,0)),end.clone().add(V(0,.9,0)),0x55efff,.2,.58);addEnergyTrail(start.clone().add(V(.22,.7,0)),end.clone().add(V(.22,.7,0)),0xd45cff,.09,.48);addShockwave(start.clone().add(V(0,.08,0)),0x55efff,4,.35);addShockwave(end.clone().add(V(0,.08,0)),0x9b68ff,6,.48);for(let i=1;i<5;i++){const p=start.clone().lerp(end,i/5).add(V(0,.8,0));addAbilityOrb(p,i%2?0x55efff:0xb66aff,1.1,.34)}sparks(start,0x55efff,16);sparks(end,0x9b68ff,24);P.dashInvuln=.38;abilityCD.v=8;shake=Math.max(shake,.18);snd(720,.1,.045);for(const e of ents){if(!e.alive||e.team===P.team||e.pos.distanceTo(end)>2.8)continue;hurt(e,42,P,false)}feed('Phase Dash — reality slipped around you')}
 
-let starfallScorchTexture=null,starfallFlashEl=null;
-function triggerStarfallFlash(){
- if(!starfallFlashEl){starfallFlashEl=document.createElement('div');starfallFlashEl.id='starfallFlash';starfallFlashEl.setAttribute('aria-hidden','true');document.body.appendChild(starfallFlashEl)}
- starfallFlashEl.classList.remove('active');void starfallFlashEl.offsetWidth;starfallFlashEl.classList.add('active');
-}
+let starfallScorchTexture=null;
 function getStarfallScorchTexture(){
  if(starfallScorchTexture)return starfallScorchTexture;
  const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d'),g=ctx.createRadialGradient(128,128,8,128,128,126);
@@ -3662,18 +3663,77 @@ function getStarfallScorchTexture(){
  starfallScorchTexture=new THREE.CanvasTexture(c);starfallScorchTexture.needsUpdate=true;return starfallScorchTexture;
 }
 function starfallImpact(pos,by,index){
- const p=pos.clone();p.y=.04;triggerStarfallFlash();
- const scorch=new THREE.Mesh(new THREE.PlaneGeometry(7.5,7.5),new THREE.MeshBasicMaterial({map:getStarfallScorchTexture(),transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3}));
- scorch.rotation.x=-Math.PI/2;scorch.position.copy(p);scorch.renderOrder=2;scene.add(scorch);abilityFX.push({kind:'scorch',obj:scorch,t:3.2,max:3.2,r:1});
- boom(p,5.8,58,by);addShockwave(p.clone().add(V(0,.12,0)),0xc9f8ff,15,.88);addShockwave(p.clone().add(V(0,.16,0)),0x168cff,11,.76);addShockwave(p.clone().add(V(0,.2,0)),0x0754c7,8,.62);
- sparks(p,0xd8fbff,28);sparks(p,0x38acff,18);shake=Math.max(shake,.28);snd(62,.42,.12);setTimeout(()=>snd(180,.23,.065),85);
- for(let i=0;i<7;i++){
-  const a=i*Math.PI*2/7+index*.28,r=1.6+(i%3)*.7,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r,h=5.5+(i%4)*1.55;
-  const mat=new THREE.MeshBasicMaterial({color:i%3===0?0xffffff:i%2?0x168cff:0x49d5ff,transparent:true,opacity:.82,blending:THREE.AdditiveBlending,depthWrite:false});
-  const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.07,.38,1,9,1,true),mat);pillar.position.set(x,.03,z);pillar.rotation.z=(i%2?.08:-.08);scene.add(pillar);
-  abilityFX.push({kind:'pillar',obj:pillar,t:.95,max:.95,height:h,baseY:.03});
+ const p=pos.clone();p.y=.04;
+ applyBlastDamage(p,5.8,58,by);
+ const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const group=new THREE.Group();group.name='starfall-nova';group.position.set(p.x,.095,p.z);scene.add(group);
+ const age={value:0};
+ const effect=(geometry,vertexShader,fragmentShader)=>{
+  const mesh=new THREE.Mesh(geometry,new THREE.ShaderMaterial({
+   uniforms:{age},vertexShader,fragmentShader,transparent:true,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false
+  }));
+  mesh.frustumCulled=false;group.add(mesh);return mesh;
+ };
+ // Expanding mantle, bright edge and branching fissures that cool on the road.
+ const ground=effect(new THREE.PlaneGeometry(24,24),
+  `varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  `varying vec2 q;uniform float age;void main(){
+   float r=length(q),a=atan(q.y,q.x);
+   float front=10.8*(1.-exp(-age*3.6));
+   float edge=exp(-abs(r-front)*5.)+.36*exp(-abs(r-front)*1.35);
+   float veins=abs(sin(a*9.+.41*sin(5.*r+a*3.)+.29*sin(8.*r+a*6.)));
+   float cracks=exp(-veins*(3.+2.*r))*(1.-smoothstep(3.,6.,r))*smoothstep(0.,.5,front-r);
+   vec3 color=vec3(.21,.74,1.)*edge*(1.-smoothstep(.34,1.14,age));
+   color+=mix(vec3(1.,.62,.16),vec3(.14,.36,1.),smoothstep(.08,1.3,age))*cracks;
+   gl_FragColor=vec4(color,1.-smoothstep(1.,3.2,age));
+  }`);
+ ground.rotation.x=-Math.PI/2;
+ const column=effect(new THREE.CylinderGeometry(.34,2.19,25,24,1,true).translate(0,12.5,0),
+  `uniform float age;varying vec2 st;void main(){
+   st=uv;vec3 p=position;p.xz*=max(.02,1.-age*.98);
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+  }`,
+  `uniform float age;varying vec2 st;void main(){
+   float spiral=pow(.5+.5*sin(st.x*37.699+st.y*8.-age*7.),6.);
+   vec3 c=mix(vec3(.013,.17,1.),vec3(.5,.97,1.),spiral);
+   gl_FragColor=vec4(c,(.25+.65*spiral)*(1.-st.y)*(1.-smoothstep(.04,.93,age)));
+  }`);
+ if(!quiet){
+  const dome=effect(new THREE.SphereGeometry(1,32,12,0,Math.PI*2,0,Math.PI/2),
+   `uniform float age;varying float rim;void main(){
+    vec3 p=position*(.26+6.8*(1.-exp(-age*3.4)));
+    vec4 view=modelViewMatrix*vec4(p,1.);
+    rim=pow(1.-abs(dot(normalize(-view.xyz),normalMatrix*normal)),2.4);
+    gl_Position=projectionMatrix*view;
+   }`,
+   `uniform float age;varying float rim;void main(){
+    gl_FragColor=vec4(mix(vec3(.02,.19,.96),vec3(.42,.99,1.),rim),(.053+.71*rim)*(1.-smoothstep(.06,.74,age)));
+   }`);
+  group.userData.dome=dome;
+  if(!potatoMode){
+   const geo=new THREE.BufferGeometry(),rand=rng(index+713);
+   geo.setAttribute('position',new THREE.Float32BufferAttribute(Float32Array.from({length:(Q?210:105)*3},()=>rand()),3));
+   const embers=new THREE.Points(geo,new THREE.ShaderMaterial({
+    uniforms:{age},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:`uniform float age;varying vec3 tint;void main(){
+     float a=position.x*6.283185,t=max(0.,age-.18*position.z),r=t*(2.+7.*position.y);
+     float h=t*(4.+13.*position.z)-8.*t*t;
+     vec4 view=modelViewMatrix*vec4(cos(a)*r,h,sin(a)*r,1.);
+     gl_Position=projectionMatrix*view;gl_PointSize=clamp(72./max(1.,-view.z),1.,7.);
+     tint=mix(vec3(.15,.86,1.),vec3(1.,.49,.07),position.x)*(1.-smoothstep(1.,2.1,t))*step(0.,h);
+    }`,
+    fragmentShader:`varying vec3 tint;void main(){gl_FragColor=vec4(tint,1.-smoothstep(.12,.5,length(gl_PointCoord-.5)));}`
+   }));
+   embers.frustumCulled=false;group.add(embers);group.userData.embers=embers;
+  }
  }
- for(let i=0;i<9;i++){const a=i*Math.PI*2/9,st=p.clone().add(V(Math.cos(a)*.6,.25,Math.sin(a)*.6)),en=p.clone().add(V(Math.cos(a)*rr(5,10),rr(2,5),Math.sin(a)*rr(5,10)));addEnergyTrail(st,en,i%2?0x49d5ff:0xacf3ff,.075,.72)}
+ abilityFX.push({kind:'starburst',obj:group,t:3.2,max:3.2,age,column});
+ const scorch=new THREE.Mesh(new THREE.PlaneGeometry(9,9),new THREE.MeshBasicMaterial({map:getStarfallScorchTexture(),transparent:true,opacity:.72,depthWrite:false,side:THREE.DoubleSide}));
+ scorch.rotation.x=-Math.PI/2;scorch.position.set(p.x,.084,p.z);scene.add(scorch);abilityFX.push({kind:'scorch',obj:scorch,t:3.2,max:3.2,r:1});
+ BL.position.set(p.x,2,p.z);BL.intensity=quiet?3:12;
+ sparks(p,0xffbe6a,17);sparks(p,0x38acff,22);
+ if(!quiet)shake=Math.max(shake,P&&P.pos.distanceTo(p)<25?.44:.15);
+ snd(78,.38,.16);snd(62,.42,.12);setTimeout(()=>snd(180,.23,.065),85);
 }
 // A purely visual, blue-flame dragon for the Starfall ability.
 function ffMakeBlueDragon(){
@@ -3772,52 +3832,102 @@ function ffAnimateDragon(dragon,time){
  }
  a.needsUpdate=true;
 }
+// The outer boundary stays at the damage radius. The inner ring counts down.
+function starfallMarker(){
+ const mat=new THREE.ShaderMaterial({
+  uniforms:{progress:{value:0}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
+  vertexShader:'varying vec2 local;void main(){local=(uv-.5)*2.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec2 local;uniform float progress;
+   void main(){
+    vec2 p=local*1.08;
+    float r=length(p),a=atan(p.y,p.x+.000001);
+    float line=1.-smoothstep(.009,.027,abs(r-1.));
+    float clock=exp(-abs(r-(.94-.87*progress))*54.);
+    float marks=step(.54,cos(a*36.))*smoothstep(.85,.87,r)*(1.-smoothstep(.94,.96,r));
+    float arrows=exp(-abs(r-.74-.072*cos(4.*a))*55.)*smoothstep(.79,.95,cos(a*4.));
+    float glow=exp(-abs(r-1.)*16.);
+    vec3 c=mix(vec3(.04,.55,1.),vec3(1.,.26,.026),smoothstep(.37,.87,progress));
+    float alpha=clamp(.14*(1.-smoothstep(.96,1.,r))+.4*glow+line+clock*.86+marks+arrows,0.,1.);
+    gl_FragColor=vec4(c+vec3(.68,.84,.83)*(clock+line*.53+arrows),alpha);
+   }`
+ });
+ const warning=new THREE.Mesh(new THREE.PlaneGeometry(12.528,12.528),mat);
+ warning.rotation.x=-Math.PI/2;warning.renderOrder=2;
+ return warning;
+}
+function starfallTail(index){
+ // A single tapered tube carries a blue plasma plume and two gold filaments.
+ const geo=new THREE.CylinderGeometry(1.06,.055,18,14,26,true);
+ geo.rotateX(Math.PI/2);geo.translate(0,0,-9.35);
+ const mat=new THREE.ShaderMaterial({
+  uniforms:{time:{value:index}},transparent:true,side:THREE.DoubleSide,
+  blending:THREE.AdditiveBlending,depthWrite:false,
+  vertexShader:`varying vec2 st;uniform float time;
+   void main(){
+    st=uv;vec3 q=position;
+    q.x+=.24*sin(q.z*1.28+time*3.0);
+    q.y+=.16*cos(q.z*.85-time*2.);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);
+   }`,
+  fragmentShader:`varying vec2 st;uniform float time;
+   void main(){
+    float k=1.-st.y;
+    float thread=pow(.5+.5*cos(12.566*st.x+21.*k-time*5.),12.);
+    float flame=.5+.5*cos(st.x*31.416+11.*k+time*5.);
+    vec3 c=mix(vec3(.025,.19,1.),vec3(.14,.89,1.),flame);
+    c=mix(c,vec3(1.,.61,.18),thread);
+    gl_FragColor=vec4(c,(.28+.74*thread+.34*flame)*pow(st.y,1.05)*smoothstep(0.,.13,k));
+   }`
+ });
+ return new THREE.Mesh(geo,mat);
+}
 function spawnMeteor(target,index){
- const angle=.42+index*1.72,flat=V(Math.cos(angle),0,Math.sin(angle)),startOffset=V(-flat.x*31,21+index*1.6,-flat.z*31);
- const group=new THREE.Group();group.name='starfall-comet-'+index;
- const core=new THREE.Mesh(new THREE.SphereGeometry(.43,22,18),new THREE.MeshBasicMaterial({color:0xffffff}));
- const hotCore=new THREE.Mesh(new THREE.IcosahedronGeometry(.29,1),new THREE.MeshBasicMaterial({color:0xfff9ff,transparent:true,opacity:.98,blending:THREE.AdditiveBlending,depthWrite:false}));
- const shell=new THREE.Mesh(new THREE.SphereGeometry(.68,20,16),new THREE.MeshBasicMaterial({color:0x6e25ff,transparent:true,opacity:.46,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
- const wire=new THREE.Mesh(new THREE.IcosahedronGeometry(.78,1),new THREE.MeshBasicMaterial({color:0xc24dff,transparent:true,opacity:.92,wireframe:true,blending:THREE.AdditiveBlending,depthWrite:false}));
- group.add(core,hotCore,shell,wire);
- const halo=new THREE.Mesh(new THREE.TorusGeometry(.88,.045,8,42),new THREE.MeshBasicMaterial({color:0xff8af6,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(halo);
- const tailCurve=new THREE.CatmullRomCurve3([V(0,0,-.35),V(.12,.06,-1.4),V(-.13,.12,-3.1),V(.22,-.07,-5.2),V(.03,.02,-7.3)]);
- const tailGlow=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,44,.28,9,false),new THREE.MeshBasicMaterial({color:0x762cff,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(tailGlow);
- const tailHot=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,44,.095,7,false),new THREE.MeshBasicMaterial({color:0xf04dff,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(tailHot);
- const tailCore=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0,0,-.28),V(.04,.03,-1.3),V(-.03,.05,-3.1),V(.04,0,-5.1)]),36,.025,6,false),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(tailCore);
- for(let n=0;n<3;n++){const ribbon=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0,0,-.45),V((n-1)*.18,.12,-1.8),V((1-n)*.28,-.1,-3.8),V((n-1)*.22,.08,-6.4)]),30,.038,5,false),new THREE.MeshBasicMaterial({color:n===1?0xff4cdb:0xa45aff,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));group.add(ribbon)}
- for(let n=0;n<14;n++){const a=n*2.399,r=.42+(n%4)*.12,chip=new THREE.Mesh(new THREE.OctahedronGeometry(.035+(n%3)*.012,0),new THREE.MeshBasicMaterial({color:n%3===0?0xffffff:0xd994ff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));chip.position.set(Math.cos(a)*r,Math.sin(a*1.7)*r,-.9-(n%6)*.82);group.add(chip)}
- const light=new THREE.PointLight(0x168cff,10,28,2);light.position.set(0,0,-.2);group.add(light);
- for(const child of group.children)if(child.isMesh)child.visible=false;
- const dragon=ffMakeBlueDragon();group.add(dragon);group.userData.ffDragon=dragon;
- const targetPos=target.pos.clone(),start=targetPos.clone().add(startOffset);group.position.copy(start);world.add(group);
- // Visible, stationary ground marker gives the target time to dodge; impacts no longer home onto moving players.
- const warning=new THREE.Group();
- const warningOuter=new THREE.Mesh(new THREE.TorusGeometry(5.2,.065,8,56),new THREE.MeshBasicMaterial({color:0x238cff,transparent:true,opacity:.82,blending:THREE.AdditiveBlending,depthWrite:false}));
- warningOuter.rotation.x=Math.PI/2;
- const warningInner=new THREE.Mesh(new THREE.RingGeometry(4.25,4.34,56),new THREE.MeshBasicMaterial({color:0xc5f5ff,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
- warningInner.rotation.x=-Math.PI/2;warning.add(warningOuter,warningInner);warning.position.set(targetPos.x,.12,targetPos.z);world.add(warning);
- meteors.push({group,target,targetPos,startOffset,t:1.62+index*.16,max:1.62+index*.16,by:P,index,light,warning,warningOuter,warningInner});
+ const angle=.42+index*1.72,offset=V(-Math.cos(angle)*31,21+index*1.6,-Math.sin(angle)*31);
+ const targetPos=target.pos.clone(),group=new THREE.Group(),dragon=ffMakeBlueDragon();
+ group.name='starfall-comet-'+index;
+ const tail=starfallTail(index);group.add(tail,dragon);
+ const warning=starfallMarker();warning.position.set(targetPos.x,.116+index*.004,targetPos.z);
+ const max=1.62+index*.16,start=targetPos.clone().add(offset),end=targetPos.clone().add(V(0,.78,0));
+ const heading=end.clone().sub(start).normalize();
+ group.position.copy(start);group.quaternion.setFromUnitVectors(V(0,0,1),heading);
+ world.add(group,warning);
+ meteors.push({group,dragon,tail,warning,targetPos,start,end,heading,t:max,max,by:P,index});
+}
+function clearMeteor(m){
+ world.remove(m.group);
+ world.remove(m.warning);disposeTree(m.group);disposeTree(m.warning);
 }
 function starfall(){
  if(state!=='play'||cdT>0||!P||!P.alive||P.drv)return;
  if(abilityCD.x>0){ban('STARFALL '+Math.ceil(abilityCD.x)+'s');return}
  const targets=ents.filter(e=>e.alive&&e.team!==P.team).sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos)).slice(0,2);
- triggerAbilityWorld(0x168cff,2.3,'starfall');abilityCD.x=40;abilityBanner('STARFALL');
+ abilityCD.x=40;abilityBanner('STARFALL');
  feed('STARFALL INBOUND — '+targets.length+' MARKED IMPACT ZONE'+(targets.length===1?'':'S')+' · MOVE OUT OF THE RINGS');
- targets.forEach((e,i)=>spawnMeteor(e,i));shake=Math.max(shake,.3);snd(88,.34,.09);
+ targets.forEach((e,i)=>spawnMeteor(e,i));if(!matchMedia('(prefers-reduced-motion: reduce)').matches)shake=Math.max(shake,.3);snd(88,.34,.09);
 }
 function updateMeteors(dt){
  ffUpdateDragonFlights(dt);
+ if(!meteors.length)return;
+ const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
  meteors=meteors.filter(m=>{
-  m.t-=dt;const aim=m.targetPos,end=aim.clone().add(V(0,.78,0)),start=aim.clone().add(m.startOffset),progress=Math.min(1,Math.max(0,1-m.t/m.max)),ease=progress*progress*(3-2*progress);
-  const pos=start.clone().lerp(end,ease);pos.y+=Math.sin(progress*Math.PI)*1.15;m.group.position.copy(pos);
-  const heading=end.clone().sub(start).normalize();m.group.quaternion.setFromUnitVectors(V(0,0,1),heading);m.group.rotateZ(Math.sin(progress*Math.PI*3+m.index)*.16);if(m.group.userData.ffDragon)ffAnimateDragon(m.group.userData.ffDragon,performance.now()*.001);if(m.warning){m.warning.scale.setScalar(1+.035*Math.sin(progress*Math.PI*12));m.warningOuter.material.opacity=.52+.3*(.5+.5*Math.sin(progress*Math.PI*12));m.warningInner.material.opacity=.24+.2*(.5+.5*Math.sin(progress*Math.PI*12))}
-  const pulse=1+Math.sin((1-m.t/m.max)*Math.PI*8)*.07;m.group.children[0].scale.setScalar(pulse);m.group.children[2].scale.setScalar(1+.1*Math.sin(progress*Math.PI*5));if(m.light)m.light.intensity=9+Math.sin(progress*Math.PI*14)*2;
-  if(m.t<=0){const impact=m.targetPos.clone();impact.y=0;if(m.group.parent)m.group.parent.remove(m.group);if(m.warning&&m.warning.parent)m.warning.parent.remove(m.warning);disposeTree(m.warning);disposeTree(m.group);starfallImpact(impact,m.by,m.index);return false}
+  m.t-=dt;
+  if(m.t<=0){
+   const impact=m.targetPos.clone();impact.y=0;
+   clearMeteor(m);starfallImpact(impact,m.by,m.index);return false;
+  }
+  const p=1-m.t/m.max,ease=p*p*(3-2*p);
+  m.group.position.lerpVectors(m.start,m.end,ease);
+  m.group.position.y+=Math.sin(p*Math.PI)*1.15;
+  m.group.quaternion.setFromUnitVectors(starfallAxis,m.heading);
+  if(!quiet)m.group.rotateZ(Math.sin(p*Math.PI*3+m.index)*.16);
+  m.dragon.scale.setScalar(1.06+.39*ease);
+  m.tail.material.uniforms.time.value=quiet?0:p*2.5+m.index;
+  ffAnimateDragon(m.dragon,quiet?0:matchElapsed);
+  m.warning.material.uniforms.progress.value=p;
   return true;
  });
 }
+const starfallAxis=V(0,0,1);
 
 function updateAbilityHUD(){const meta=WEAPON_ABILITIES[P.w]||WEAPON_ABILITIES.rifle,qcd=weaponAbilityCD[P.w]||0;$('abQName').textContent=meta.name;$('abQState').textContent=P.w==='drake'&&P.ffDragonReady?'CHARGED':qcd<=0?'READY':Math.ceil(qcd)+'s';$('weaponAbilityTile').classList.toggle('ready',qcd<=0);for(const [key,cd] of [['V',abilityCD.v],['X',abilityCD.x]]){const id='ab'+key;$(id).classList.toggle('ready',cd<=0);$('ab'+key+'State').textContent=cd<=0?'READY':Math.ceil(cd)+'s' }}
 let last=0,rec=0,weaponKick=0,weaponEquipT=0,shells=[];
@@ -4002,5 +4112,5 @@ rollLobby();menu();preview();bindMobileControls();ffInitPlaytimeRewards();reques
  <h2 id="ffDiscordTitle">Discord</h2><p>The community invite has not been configured yet. The site owner can add an invite URL in account-config.js.</p>
  <button id="ffDiscordClose" type="button">Close</button>
 </dialog>
-<script src="online.js?v=24rooms"></script><link rel="stylesheet" href="ff-overhaul.css?v=24rooms"><script src="ff-overhaul.js?v=arsenal25"></script>
+<script src="online.js?v=24rooms"></script><link rel="stylesheet" href="ff-overhaul.css?v=24rooms"><script src="ff-overhaul.js?v=starfall26"></script>
 </body></html>
