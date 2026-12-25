@@ -1,4 +1,4 @@
-// Shared exploration rooms and public player standings.
+// Private combat rooms and public player standings.
 // Match results remain local until a trusted match server is available.
 let ffRoom=null,ffOnlineBusy=false,ffRoomChannel=null,ffRoomName='',ffRoomPeers=new Map(),ffRoomAvatars=new Map(),ffRoomSend=0,ffRoomConnected=false,ffLeaderboardRequest=0;
 const ffOnlineEl=id=>document.getElementById(id);
@@ -21,7 +21,7 @@ function ffRefreshRoomPeers(){
   if(typeof p.user_id==='string'&&p.user_id!==ffRoom?.userId&&typeof p.name==='string')
    {
     const old=ffRoomPeers.get(p.user_id);
-    next.set(p.user_id,{name:p.name.slice(0,20),phase:p.phase==="In arena"?"In arena":"Lobby",pos:p.phase==="Lobby"?null:old?.pos||null,seen:old?.seen||0});
+    next.set(p.user_id,{...old,ready:p.phase==='In arena'&&!!old?.ready,name:p.name.slice(0,20),phase:p.phase==="In arena"?"In arena":"Lobby",pos:p.phase==="Lobby"?null:old?.pos||null,seen:old?.seen||0});
    }
  }
  ffRoomPeers=next;
@@ -41,6 +41,7 @@ function ffDecodeInvite(value){
 }
 let ffRoomPhase='Lobby';
 function ffSetRoomPhase(phase){
+ if(phase==='Lobby')ffClearRound();
  ffRoomPhase=phase;
  if(!ffRoomConnected||!ffRoomChannel||!ffRoom)return;
  ffRoomChannel.track({user_id:ffRoom.userId,name:ffRoomName,phase}).catch(()=>{});
@@ -105,7 +106,7 @@ async function ffSaveOnlineName(){
  ffLoadLeaderboard();return true;
 }
 async function ffOnlineLeave(){
- const channel=ffRoomChannel;ffRoomChannel=null;ffRoom=null;ffRoomPhase='Lobby';ffRoomConnected=false;ffRoomSend=0;ffRoomPeers.clear();ffClearOnlineAvatars();
+ ffClearRound();const channel=ffRoomChannel;ffRoomChannel=null;ffRoom=null;ffRoomPhase='Lobby';ffRoomConnected=false;ffRoomSend=0;ffRoomPeers.clear();ffClearOnlineAvatars();
  if(channel&&ffAccountClient)try{await ffAccountClient.removeChannel(channel)}catch(e){}
  ffRenderRoom();
 }
@@ -122,6 +123,17 @@ async function ffConnectRoom(room){
   if(ffRoomChannel!==ch||!p||typeof p.id!=='string'||!ffRoomPeers.has(p.id))return;
   if(![p.x,p.z,p.y,p.yaw].every(Number.isFinite)||Math.abs(p.x)>300||Math.abs(p.z)>400||Math.abs(p.y)>100)return;
   const peer=ffRoomPeers.get(p.id);peer.pos={x:p.x,y:p.y,z:p.z,yaw:p.yaw};peer.seen=Date.now();
+  peer.ready=p.ready===true;peer.car=!!p.car;peer.dash=!!p.dash;peer.life=p.life;peer.crouch=!!p.crouch;
+  peer.active=p.active;
+  if(p.round)ffReceiveRound(p.round,p.id);
+  if(ffRound&&p.closed===ffRound.id&&ffRound.players.some(x=>x.id===p.id)&&ffRound.clock>0)ffClearRound('Round ended');
+ });
+ ch.on('broadcast',{event:'start'},({payload:p})=>{
+  if(ffRoomChannel===ch&&ffRoomPeers.has(p?.id))ffBegin(p.id);
+ });
+ ch.on('broadcast',{event:'hits'},({payload:p})=>{
+  if(ffRoomChannel!==ch||!ffRoomPeers.has(p?.id)||!Array.isArray(p.items))return;
+  for(const h of p.items.slice(0,32))if(h?.id===p.id)ffAcceptHit(h);
  });
  await new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>reject(Error('Connection timed out')),15000);
@@ -138,7 +150,7 @@ async function ffConnectRoom(room){
     }catch(e){clearTimeout(timer);if(!settled){settled=true;reject(e)}}
    }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
     if(ffRoomChannel!==ch)return;
-    ffRoomConnected=false;clearTimeout(timer);ffRoomPeers.clear();ffClearOnlineAvatars();ffRenderRoom();
+    ffClearRound("Connection lost");ffRoomConnected=false;clearTimeout(timer);ffRoomPeers.clear();ffClearOnlineAvatars();ffRenderRoom();
     if(!settled){settled=true;reject(Error('Room connection failed'))}
     else{
      ffOnlineStatus('Connection lost. Reconnecting automatically, or use Reconnect.');
@@ -175,24 +187,185 @@ function ffOnlineStart(){
  ffOnlineEl('ffOnlineDialog').close();sel.mode='online';sel.team='ffa0';sel.map=ffRoom.map;
  window.ffLoading.runMatch(()=>{try{if(!ffRoomConnected)throw Error();start();ffSetRoomPhase("In arena")}catch(e){toMenu();ffOpenOnline();ffOnlineStatus('The arena could not start.');console.error(e)}});
 }
-function ffOnlineTick(dt){
- if(!ffRoom||!ffRoomChannel||!ffRoomConnected||!P)return;
- if(ffAccountUser?.id!==ffRoom.userId){ffOnlineLeave();toMenu();return}
- ffRoomSend-=dt;
- if(ffRoomSend<=0){ffRoomSend=.2;
-  ffRoomChannel.send({type:'broadcast',event:'position',payload:{id:ffRoom.userId,x:P.pos.x,y:P.pos.y,z:P.pos.z,yaw}}).catch(()=>{});
+// Casual room PvP. The elected peer owns the clock, health and points.
+// Shot detection stays with the shooter. Never publish these scores as ranked stats.
+let ffRound=null,ffOutcome='',ffSerial=0,ffLastFrame=0,ffPending=[],ffSeen=new Map(),ffClosed='',ffHostTick=0;
+const ffPanel=$('matchGate'),ffStart=$('matchStart');
+const ffSafeName=name=>String(name).replace(/[^a-z0-9 _-]/gi,'').slice(0,20)||'Player';
+function ffReady(){
+ return [ffRoom.userId,...Array.from(ffRoomPeers).filter(([,p])=>p.phase==='In arena'&&p.ready&&!p.active&&Date.now()-p.seen<8000).map(([id])=>id)].sort();
+}
+function ffSend(event,payload){
+ if(ffRoomConnected&&ffRoomChannel)ffRoomChannel.send({type:'broadcast',event,payload}).catch(()=>{});
+}
+function ffClearRound(message=''){
+ if(ffRound)ffClosed=ffRound.id;
+ ffRound=null;ffOutcome=message;ffPending=[];ffSeen.clear();ffPanel.hidden=true;
+ if(sel.mode!=='online'||!P)return;
+ ents=[P];ffClearOnlineAvatars();clearHeldControls();ffUnscope();
+ $('dead').style.display='none';$('cd').textContent='';$('sc').style.display='none';
+ if(P.drv)exitCar();
+ if(state==='play'||state==='paused'){
+  cdT=1;P.alive=true;P.hp=100;P.rt=0;
+  if(document.pointerLockElement===cv)document.exitPointerLock();
  }
- for(const [id,p] of ffRoomPeers){
-  if(!p.pos||Date.now()-p.seen>10000){
-   const old=ffRoomAvatars.get(id);if(old)old.visible=false;continue;
+}
+function ffWaiting(){
+ if(ffRound||state!=='play'||sel.mode!=='online')return;
+ const ids=ffRoomConnected&&ffRoom?ffReady():[];
+ const busy=[...ffRoomPeers.values()].some(p=>p.phase==='In arena'&&p.active&&Date.now()-p.seen<8000);
+ ffPanel.hidden=false;ffStart.disabled=busy||ids.length<2;
+ $('matchTitle').textContent=ffOutcome||'Free for all';
+ $('matchDetail').textContent=!ids.length?'Connection lost':busy?'Round in progress · Waiting for the next match':ids.length===1?'Waiting for another player to enter the arena':ids.length+' in arena · First to 10 kills';
+ ffStart.textContent=ffOutcome?'Play again':'Start match';
+ cdT=1;firing=false;
+}
+function ffBegin(id){
+ if(!ffRoomConnected||sel.mode!=='online'||ffRound||ffRoomPhase!=='In arena'||[...ffRoomPeers.values()].some(p=>p.phase==='In arena'&&p.active&&Date.now()-p.seen<8000))return;
+ const ids=ffReady();
+ if(ids.length<2||ids[0]!==ffRoom.userId||!ids.includes(id))return;
+ const players=ids.map(uid=>({id:uid,hp:100,k:0,life:0,rt:0,killer:''}));
+ ffAdopt({id:globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),host:ids[0],players,seq:0,clock:423});
+ ffRoomSend=0;
+}
+function ffAdopt(round){
+ ffPanel.hidden=true;ffOutcome='';ffRound=round;ffLastFrame=ffHostTick=performance.now();
+ ffPending=[];ffSeen.clear();clearHeldControls();ffUnscope();P.k=P.st=P.cd=P.rl=P.dashInvuln=P.weaponBuffT=0;
+ abilityCD={q:0,v:0,x:0};weaponAbilityCD={};P.gr=P.fr=2;
+ P.life=0;P.netId=ffRoom.userId;ents=[P];score={red:0,blue:0};cdT=3;
+ $('feed').replaceChildren();$('dead').style.display='none';
+ for(const g of gren){world.remove(g.m);disposeTree(g.m)}gren=[];
+ for(const f of fires)if(f.g){world.remove(f.g);disposeTree(f.g)}fires=[];
+ meteors.forEach(clearMeteor);meteors=[];
+ ffDeploy(round.players.findIndex(x=>x.id===P.netId),0);
+ ffOnlineEl('hint').style.opacity=0;feed('FREE FOR ALL · First to 10 kills');
+}
+function ffDeploy(index,life){
+ spawn(P);P.life=life;P.rt=P.rl=P.cd=P.ads=0;
+ const angle=2*Math.PI*index/ffRound.players.length+life*1.87;
+ const radius=ffRound.players.length===2?21:32;
+ // Offset the initial duel lane to clear the centre pillar and parked cars.
+ const lane=life===0&&ffRound.players.length===2?5.5:0;
+ P.pos.set(lane+Math.sin(angle)*radius,0,Math.cos(angle)*radius);collide(P.pos,.6);
+ yaw=Math.atan2(P.pos.x-lane,P.pos.z);pitch=0;ffRoomSend=0;
+}
+ffPanel.addEventListener('mousedown',e=>e.stopPropagation());
+ffStart.onclick=()=>{
+ if(ffStart.disabled||!ffRoom||ffRound)return;
+ const id=ffRoom.userId;
+ if(ffReady()[0]===id)ffBegin(id);else ffSend('start',{id});
+};
+$('matchExit').onclick=()=>{toMenu();ffOpenOnline()};
+function ffReportHit(target,dmg,by,head){
+ if(!ffRound||cdT>0||!P.alive||by!==P||!target.alive||!Number.isFinite(dmg)||dmg<=0)return;
+ const hit={id:P.netId,round:ffRound.id,seq:++ffSerial,life:P.life,target:target.netId,spawn:target.life,dmg:Math.min(500,dmg),head:!!head};
+ if(ffRound.host===P.netId)ffAcceptHit(hit);else ffPending.push(hit);
+ if(target!==P){
+  $('cross').classList.add('hit');$('scope').classList.add('confirmed');
+  clearTimeout(ffReportHit.timer);ffReportHit.timer=setTimeout(()=>{$('cross').classList.remove('hit');$('scope').classList.remove('confirmed')},125);
+ }
+}
+function ffAcceptHit(h){
+ const r=ffRound;
+ if(!r||r.host!==P.netId||r.clock>420||r.clock<=0||!h||h.round!==r.id||!Number.isSafeInteger(h.seq)||h.seq<=(ffSeen.get(h.id)||0)||!Number.isFinite(h.dmg)||h.dmg<=0||h.dmg>500)return;
+ const src=r.players.find(x=>x.id===h.id),dst=r.players.find(x=>x.id===h.target);
+ if(!src||!dst||src.hp<=0||dst.hp<=0||src.life!==h.life||dst.life!==h.spawn)return;
+ ffSeen.set(h.id,h.seq);
+ const shield=dst.id===P.netId?P.dashInvuln>0:ffRoomPeers.get(dst.id)?.dash;
+ const vehicle=dst.id===P.netId?P.drv:ffRoomPeers.get(dst.id)?.car;
+ if(shield)return;
+ dst.hp=Math.max(0,dst.hp-h.dmg*(vehicle?.4:1));
+ if(!dst.hp){
+  dst.rt=4;dst.killer=src.id;dst.head=!!h.head;
+  if(src!==dst&&++src.k>=10)r.clock=0;
+ }
+}
+function ffReceiveRound(r,from){
+ if(!r||!ffRoom||sel.mode!=='online'||ffRoomPhase!=='In arena'||r.host!==from||typeof r.id!=='string'||r.id===ffClosed||!Number.isInteger(r.seq)||!Number.isFinite(r.clock)||r.clock>423||r.clock<0||!Array.isArray(r.players)||r.players.length<2||r.players.length>ffRoomPeers.size+1)return;
+ const ids=new Set();
+ for(const x of r.players){
+  if(!x||ids.has(x.id)||(x.id!==ffRoom.userId&&!ffRoomPeers.has(x.id))||![x.k,x.life].every(Number.isSafeInteger)||x.k<0||x.k>10||!Number.isFinite(x.hp)||x.hp<0||x.hp>100||!Number.isFinite(x.rt))return;
+  ids.add(x.id);
+ }
+ if(!ids.has(ffRoom.userId)||!ids.has(from))return;
+ if(!ffRound){
+  if(r.clock<=0||from!==[...ids].sort()[0])return;
+  ffAdopt(r);
+ }else if(r.id!==ffRound.id||from!==ffRound.host||r.seq<=ffRound.seq)return;
+ ffRound=r;ffLastFrame=performance.now();
+}
+function ffApplyRound(){
+ const r=ffRound,me=P.netId;
+ const label=id=>id===me?'You':ffSafeName(ffRoomPeers.get(id)?.name||'Player');
+ tleft=Math.min(420,r.clock);cdT=Math.max(0,r.clock-420);
+ if(!cdT)$('cd').textContent='';
+ for(const [i,x] of r.players.entries()){
+  const e=ents.find(e=>e.netId===x.id);if(!e)continue;
+  e.k=x.k;
+  if(e.isP&&x.life!==e.life)ffDeploy(i,x.life);
+  if(e.isP&&x.hp<e.hp){
+   $('vig').style.opacity=.75;setTimeout(()=>$('vig').style.opacity=0,200);
+   shake=Math.max(shake,.13);
   }
-  let a=ffRoomAvatars.get(id);
-  if(!a){a=ffOnlineAvatar(p.name);a.position.set(p.pos.x,p.pos.y,p.pos.z);scene.add(a);ffRoomAvatars.set(id,a)}
-  const oldX=a.position.x,oldZ=a.position.z;
-  a.visible=true;a.position.lerp(V(p.pos.x,p.pos.y,p.pos.z),Math.min(1,dt*10));
-  animateOperator(a,Math.hypot(a.position.x-oldX,a.position.z-oldZ)/Math.max(dt,.001),dt,performance.now()*.001);
-  const diff=Math.atan2(Math.sin(p.pos.yaw-a.rotation.y),Math.cos(p.pos.yaw-a.rotation.y));a.rotation.y+=diff*Math.min(1,dt*10);
+  if(!x.hp&&e.alive){
+   feed(label(x.killer)+' eliminated '+label(x.id)+(x.head?' · Headshot':''));
+   eliminationVFX(e.pos.clone(),0xff536b);
+   if(e.isP){if(P.drv)exitCar();ffUnscope();firing=false;$('dead').style.display='flex'}
+  }
+  e.life=x.life;e.hp=x.hp;e.rt=x.rt;e.alive=x.hp>0;
+  if(e.mesh)e.mesh.visible=e.alive&&e.fresh;
  }
+ score.red=P.k;score.blue=Math.max(0,...r.players.filter(x=>x.id!==me).map(x=>x.k));
+ if(r.clock<=0){
+  const sorted=r.players.slice().sort((a,b)=>b.k-a.k),top=sorted[0];
+  const title=top.k===sorted[1].k?'Draw':top.id===me?'Victory':label(top.id)+' wins';
+  ffClearRound(title+' · '+P.k+' – '+score.blue);
+ }
+}
+function ffOnlineTick(dt){
+ if(!P)return;
+ if(!ffRoom||!ffRoomChannel||!ffRoomConnected){ffWaiting();return}
+ if(ffAccountUser?.id!==ffRoom.userId){ffOnlineLeave();toMenu();return}
+ const me=ffRoom.userId,now=performance.now();
+ if(ffRound){
+  const r=ffRound;
+  if(r.players.some(x=>x.id!==me&&(!ffRoomPeers.has(x.id)||ffRoomPeers.get(x.id).phase!=='In arena'||Date.now()-ffRoomPeers.get(x.id).seen>15000))||
+     (r.host!==me&&now-ffLastFrame>15000))ffClearRound('Player disconnected');
+  else if(r.host===me){
+   const elapsed=Math.min(1,(now-ffHostTick)/1000);ffHostTick=now;
+   r.clock=Math.max(0,r.clock-elapsed);
+   for(const x of r.players){
+    if(x.hp>0)x.hp=Math.min(100,x.hp+elapsed*3);
+    else if((x.rt-=elapsed)<=0){x.hp=100;x.rt=0;x.life++}
+   }
+  }
+ }
+ if(ffPending.length&&ffRound)ffSend('hits',{id:me,items:ffPending.splice(0,32)});
+ ffRoomSend-=dt;
+ if(ffRoomSend<=0||ffRound?.clock===0){
+  ffRoomSend=.13;
+  const r=ffRound?.host===me?ffRound:null;
+  if(r)r.seq++;
+  ffSend('position',{id:me,x:P.pos.x,y:P.pos.y,z:P.pos.z,yaw,ready:true,active:ffRound?.id||'',closed:ffClosed,life:P.life||0,round:r,dash:P.dashInvuln>0,car:!!P.drv,crouch:!!P.cr});
+ }
+ if(!ffRound){ffWaiting();return}
+ for(const x of ffRound.players){
+  const id=x.id,p=ffRoomPeers.get(id);if(id===me||!p?.pos)continue;
+  let e=ents.find(o=>o.netId===id);
+  if(!e){
+   const mesh=ffOnlineAvatar(ffSafeName(p.name));scene.add(mesh);ffRoomAvatars.set(id,mesh);
+   e={netId:id,team:'peer'+ents.length,isP:false,remote:true,mesh,pos:mesh.position,name:ffSafeName(p.name),k:0,life:x.life,hp:100,alive:true,st:0};
+   ents.push(e);e.pos.set(p.pos.x,p.pos.y,p.pos.z);
+  }
+  const a=e.mesh,oldX=a.position.x,oldZ=a.position.z;
+  e.fresh=p.active===ffRound.id&&p.life===x.life&&Date.now()-p.seen<1800;
+  if(a.position.distanceToSquared(p.pos)>64)a.position.copy(p.pos);
+  else a.position.lerp(p.pos,1-Math.exp(-19*dt));
+  a.scale.y=p.crouch?.68:1;
+  animateOperator(a,Math.hypot(a.position.x-oldX,a.position.z-oldZ)/Math.max(dt,.001),dt,now*.001);
+  const diff=Math.atan2(Math.sin(p.pos.yaw-a.rotation.y),Math.cos(p.pos.yaw-a.rotation.y));a.rotation.y+=diff*Math.min(1,dt*12);
+ }
+ ffApplyRound();
 }
 async function ffLoadLeaderboard(){
  const root=ffOnlineEl('ffLeaderboardRows');if(!root)return;const request=++ffLeaderboardRequest;
