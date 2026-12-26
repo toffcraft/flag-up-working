@@ -945,8 +945,10 @@ window.ffLoading.attach(window.THREE);
 const $=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 let save={xp:0,kills:0,caps:0,wins:0,deaths:0,matches:0,cr:0,playSeconds:0,playClaimed:0,own:['default'],skin:'default',allWeapons:false};
 try{Object.assign(save,JSON.parse(localStorage.getItem('ff_save')||'{}'))}catch(e){}
+let ffGuest=null;
+const ffGuestMatch=()=>!!ffGuest&&sel.mode==='online';
 let ffAccountClient=null,ffAccountUser=null,ffCloudTimer=null,ffAccountPanel=null,ffAccountNotice='',ffCloudStamp='';
-const persist=()=>{try{localStorage.setItem('ff_save',JSON.stringify(save));localStorage.setItem('ff_save_updated',new Date().toISOString())}catch(e){}ffQueueCloudSave()};
+const persist=()=>{if(ffGuestMatch())return;try{localStorage.setItem('ff_save',JSON.stringify(save));localStorage.setItem('ff_save_updated',new Date().toISOString())}catch(e){}ffQueueCloudSave()};
 
 let ffCloudReady=false,ffCloudOperation=false,ffAccountBusy=false,ffAuthMode='signin',ffRecovery=false;
 function ffAccountConfigured(){
@@ -1119,6 +1121,7 @@ async function ffSignOut(){
  });
 }
 function ffQueueCloudSave(){
+ if(ffGuestMatch())return;
  if(!ffAccountClient||!ffAccountUser||!ffCloudReady)return;
  clearTimeout(ffCloudTimer);ffCloudTimer=setTimeout(()=>ffUploadCloud(true),2200);
 }
@@ -1286,6 +1289,7 @@ function ffRenderPlaytimeRewards(){
  const tab=document.querySelector('#nav [data-t="rewards"]');if(tab)tab.classList.toggle('ff-reward-ready',available>0);
 }
 function ffSavePlaytimeLocal(){
+ if(ffGuestMatch())return;
  try{localStorage.setItem('ff_save',JSON.stringify(save));localStorage.setItem('ff_save_updated',new Date().toISOString())}catch(e){}
 }
 function ffNotifyPlaytime(){
@@ -1295,6 +1299,7 @@ function ffNotifyPlaytime(){
  clearTimeout(ffPlayToastTimer);ffPlayToastTimer=setTimeout(()=>toast.hidden=true,5500);
 }
 function ffTickPlaytime(realDt){
+ if(ffGuestMatch())return;
  if(state!=='play'||document.hidden||cdT>0||window.ffLoading.blockingMatch())return;
  ffPlayFraction+=Math.min(.25,Math.max(0,realDt));
  if(ffPlayFraction<1)return;
@@ -4103,7 +4108,7 @@ function hud(dt){ffUpdateMovementHUD();const fps=$('perfReadout');if(fps)fps.sty
  else if(sel.mode==='ffa'){$('fstat').textContent='FREE FOR ALL';$('flagmsg').textContent='FREE FOR ALL · '+P.k+' / 10 eliminations'}
  else {
  const en=flags[P.team=='red'?'blue':'red'],my=flags[P.team];$('flagmsg').textContent=P.hasFlag?'You have the flag — return to your base!':!my.atHome?(my.carrier?'Your flag was taken!':'Your flag is on the ground — touch it to return'):'Capture the enemy flag';}
- if(sel.mode!=='online'&&P.alive&&P.hp<100)P.hp=Math.min(100,P.hp+3*(dt||0));if(sel.mode==='duel')$('flagmsg').textContent='1V1 DUEL · FIRST TO 10 ELIMINATIONS';if(!P.drv&&cars.some(c=>!c.drv&&c.pos.distanceTo(P.pos)<4))$('flagmsg').textContent='Press E to drive';if(P.drv)$('flagmsg').textContent='Driving · '+Math.round(Math.abs(P.drv.sp)*5)+' km/h · E to exit';$('earn').textContent='+'+Math.round(xpGain*1.5)+' credits this match';
+ if(sel.mode!=='online'&&P.alive&&P.hp<100)P.hp=Math.min(100,P.hp+3*(dt||0));if(sel.mode==='duel')$('flagmsg').textContent='1V1 DUEL · FIRST TO 10 ELIMINATIONS';if(!P.drv&&cars.some(c=>!c.drv&&c.pos.distanceTo(P.pos)<4))$('flagmsg').textContent='Press E to drive';if(P.drv)$('flagmsg').textContent='Driving · '+Math.round(Math.abs(P.drv.sp)*5)+' km/h · E to exit';$('earn').textContent=ffGuestMatch()?'Guest · Progress off':'+'+Math.round(xpGain*1.5)+' credits this match';
  const c=mm;c.clearRect(0,0,130,180);const X=x=>(x+120)/240*130,Z=z=>(z+170)/340*180;c.fillStyle='#fff3';boxes.forEach(b=>c.fillRect(X(b.a),Z(b.c),(b.b-b.a)/122*130,(b.d-b.c)/180*180));
  if(sel.mode!=='online')for(const k in flags){c.fillStyle=k=='red'?'#ff4757':'#2e86ff';c.fillRect(X(flags[k].pos.x)-4,Z(flags[k].pos.z)-4,8,8)}
  for(const e of ents){if(!e.alive||(e.team!=P.team&&!e.isP&&uav<=0&&sel.mode!=='online'))continue;c.fillStyle=e.isP?'#fff':(e.team=='red'?'#ff4757':'#2e86ff');c.beginPath();c.arc(X(e.pos.x),Z(e.pos.z),e.isP?4:3,0,7);c.fill()}}
@@ -4206,6 +4211,20 @@ rollLobby();menu();preview();bindMobileControls();ffInitPlaytimeRewards();reques
 #ffOnlineDialog #ffRoomRoster{overflow:auto}
 @media(max-width:480px){#ffOnlineDialog{padding:16px}#ffOnlineDialog .publicRow{gap:6px;padding:12px 8px;grid-template-columns:21px minmax(0,1fr) auto auto}}
 </style>
+<style>
+#ffOnlineDialog #guestPlay{width:100%;font-size:16px;margin-top:6px}
+#ffOnlineDialog #guestMessage{color:#bed1e5;font-size:13px;margin-bottom:10px}
+#ffOnlineDialog #guestBadge:not([hidden]){display:flex;align-items:center;gap:10px;justify-content:space-between;margin:12px 0;padding:12px;background:#0b2037;border:1px solid #345478;border-radius:10px}
+#guestBadge strong{color:#80eaff}#guestBadge small{display:block;color:#c4d5eb;margin-top:4px}
+#ffOnlineDialog #guestExit{flex-shrink:0}
+</style>
+<div id="lobbyAuth">
+ <button type="button" class="squadPrimary" id="guestPlay">Play as guest</button>
+ <p id="guestMessage" role="status">No email needed. Your scores, XP and rewards won’t be saved.</p>
+ <button id="ffOnlineSignIn" type="button">Sign in</button>
+ <button id="ffOnlineAuth" type="button">Create account</button>
+</div>
+<div id="guestBadge" hidden><div><strong id="guestAlias"></strong><small>Guest · Progress and leaderboard off</small></div><button id="guestExit" type="button">End guest session</button></div>
   <div class="squadLine" id="publicNameLine" hidden><label>Player name<input id="ffPublicName" maxlength="20" placeholder="Choose a public name"></label>
   <button id="ffNameSave" type="button">Save name</button></div>
 <section id="ffPublicList" aria-label="Public lobbies">
@@ -4215,9 +4234,6 @@ rollLobby();menu();preview();bindMobileControls();ffInitPlaytimeRewards();reques
  <button type="button" class="publicRow" style="--accent:#c0a0ff" disabled><strong>03</strong><b>Neon Yard</b><span>— / 10</span><em>Checking</em></button>
  <small id="ffPublicNote"></small>
 </section>
- <div id="lobbyAuth"><p>Sign in to create a room or join friends.</p>
- <button id="ffOnlineSignIn" type="button" class="squadPrimary">Sign in</button>
- <button id="ffOnlineAuth" type="button">Create account</button></div>
  <div id="ffOnlineControls" hidden>
   <h3 class="squadKicker">Private rooms</h3>
   <div class="squadGrid">
@@ -4239,5 +4255,5 @@ rollLobby();menu();preview();bindMobileControls();ffInitPlaytimeRewards();reques
  <h2 id="ffDiscordTitle">Discord</h2><p>The community invite has not been configured yet. The site owner can add an invite URL in account-config.js.</p>
  <button id="ffDiscordClose" type="button">Close</button>
 </dialog>
-<script src="online.js?v=lobbies29"></script><link rel="stylesheet" href="ff-overhaul.css?v=24rooms"><script src="ff-overhaul.js?v=sever27"></script>
+<script src="online.js?v=guest30"></script><link rel="stylesheet" href="ff-overhaul.css?v=24rooms"><script src="ff-overhaul.js?v=sever27"></script>
 </body></html>

@@ -38,3 +38,11 @@ Online free-for-all uses a peer host for casual matches. Hit reports come from p
 For the home Discord button, set `discordInviteUrl` in `account-config.js` to your community's HTTPS `discord.gg` or `discord.com/invite/` link.
 
 The room panel lists connected players and lets you copy the room code. If the connection drops, return to Online play and choose **Reconnect**. Signing out leaves the room automatically.
+
+## Play as guest
+
+1. Apply [guests.sql](guests.sql) in the project SQL Editor after the save schema. This additional database policy excludes anonymous sessions from player saves. Keep the existing online room policies.
+2. Enable **Allow anonymous sign-ins** in Supabase Authentication settings. Keep public Realtime access off. Public lobby selection also requires the lobbies migration above.
+3. In a signed-out browser tab, select **Online → Play as guest**. Choose a public lobby or create or join a private room. Use **End guest session** to disconnect.
+
+The guest client keeps authentication in memory only. Reloading loses access to that identity. Supabase retains an anonymous Auth record, and room reservations and invite codes expire separately. The game never registers a guest leaderboard profile or writes guest match results, playtime or rewards to disk or the cloud. Local offline play keeps its existing save behavior.
